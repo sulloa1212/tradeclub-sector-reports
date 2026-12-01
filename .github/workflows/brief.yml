@@ -1,0 +1,85 @@
+name: Build Morning Brief
+
+# The Morning Brief summarizes the four morning reports, so it runs when they
+# finish: every completed report/MWTC run wakes this workflow, and brief.py
+# --should-run decides (all four dated today, inside the morning window, not
+# already built). Most wake-ups exit in seconds without building anything.
+# The schedule is a backup only — GitHub's cron runs hours late under load.
+
+on:
+  workflow_run:
+    workflows: ["Build report(s) (manual / scheduled)", "Build MWTC report (Pre-Market / Market Wrap)"]
+    types: [completed]
+  schedule:
+    - cron: '30 15 * * 1-5'   # 10:30 AM EST / 11:30 AM EDT
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Build now even if already built or outside the morning window"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-morning-brief
+  cancel-in-progress: false
+
+jobs:
+  brief:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out main (latest, including the run that just finished)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Is the brief due?
+        id: due
+        env:
+          FORCE_IN: ${{ inputs.force }}
+        run: |
+          if [ "$FORCE_IN" = "true" ]; then echo "go=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          set +e
+          python brief.py --should-run
+          rc=$?
+          set -e
+          if [ "$rc" = "0" ]; then echo "go=true" >> "$GITHUB_OUTPUT"
+          elif [ "$rc" = "3" ]; then echo "go=false" >> "$GITHUB_OUTPUT"
+          else echo "::error::brief guard crashed (exit $rc)"; exit 1; fi
+
+      - name: Build the brief
+        if: steps.due.outputs.go == 'true'
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ "${{ inputs.force }}" = "true" ]; then python brief.py --force; else python brief.py; fi
+
+      - name: Commit & push (race-safe)
+        if: steps.due.outputs.go == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add site/morning-brief site/index.html
+          git commit -m "Reports: morning-brief $(TZ=America/New_York date +%F)" || { echo "Nothing to commit"; exit 0; }
+          for i in $(seq 1 10); do
+            if git push origin HEAD:main; then echo "pushed"; exit 0; fi
+            echo "push rejected — syncing & retrying ($i)…"
+            git fetch origin main || { sleep $((i % 5 + 1)); continue; }
+            git merge -X theirs --no-edit FETCH_HEAD || true
+            python build.py --rebuild-hub || true
+            git add site/index.html
+            git commit -m "Rebuild hub after concurrent merge" || true
+            sleep $((i % 5 + 1))
+          done
+          echo "ERROR: could not push after retries"; exit 1

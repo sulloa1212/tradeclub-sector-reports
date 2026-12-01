@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Morning Brief — {{ date_long }} | Trade Club AI</title>
+<link rel="stylesheet" href="/assets/report.css">
+<style>
+  .big{font-size:17px;line-height:1.65;color:var(--ink);margin:0}
+  .src{font-size:12px;color:var(--faint);margin-top:8px;text-align:right}
+  .src a{color:var(--acc);text-decoration:none}
+  .leans{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+  .lean{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;text-align:center;text-decoration:none;color:var(--ink);display:block}
+  .lean:hover{border-color:var(--acc)}
+  .lean .nm{font-size:12px;color:var(--mut);font-weight:600}
+  .lean .v{font-size:26px;font-weight:800;margin:4px 0 2px}
+  .lean .lb{font-size:11px;font-weight:700;letter-spacing:.04em}
+  .neg{color:var(--bear)} .pos{color:var(--bull)} .wrn{color:var(--warn)} .mut{color:var(--faint)}
+  .agree{margin-top:12px;padding:10px 14px;border-radius:8px;background:var(--panel2);border:1px solid var(--line);font-size:14px}
+  table.t{width:100%;border-collapse:collapse;font-size:14px}
+  table.t th{text-align:left;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);padding:8px;border-bottom:1px solid var(--line)}
+  table.t td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  .pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:700;background:#22262d;color:var(--mut);border:1px solid var(--line)}
+  .p-extreme{background:#3a1c1c;color:#fca5a5;border-color:#7f2a2a}
+  .p-high{background:#3a2a0a;color:var(--warn);border-color:#7a5a14}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+  .box .k{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);font-weight:700;margin-bottom:6px}
+  .row{display:flex;gap:10px;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
+  .row:last-child{border-bottom:none}
+  .row .tk{font-weight:800;min-width:64px}
+  .row .why{color:var(--mut);font-size:13px}
+  .empty{color:var(--faint);font-size:14px;padding:6px 0}
+  .full{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+  .full a{display:block;text-align:center;padding:10px 6px;border-radius:8px;background:var(--panel2);border:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:13px;font-weight:600}
+  .full a:hover{border-color:var(--acc)}
+  @media(max-width:720px){.leans{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}.full{grid-template-columns:repeat(2,1fr)}table.t{font-size:13px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <div class="header">
+    <img class="brand-tc" src="/assets/tradeclub-ai.png" alt="Trade Club AI">
+    <div class="head-text">
+      <div class="eyebrow">TRADE CLUB AI &middot; MORNING BRIEF</div>
+      <h1>Morning Brief <span class="tag {{ tag[1] }}">{{ tag[0] }}</span></h1>
+      <div class="sub">The four morning reports, boiled down to what matters before the open</div>
+    </div>
+    <img class="brand-mw" src="/assets/mw.png" alt="Michael Wade Trade Coaching">
+  </div>
+</header>
+
+<h2 id="big-picture"><span class="num">1</span>The Big Picture</h2>
+<div class="panel {{ 'bear' if agree.tone == 'bearish' else 'bull' if agree.tone == 'bullish' else '' }}">
+  <p class="big">{{ paragraph }}</p>
+</div>
+
+<h2 id="agree"><span class="num">2</span>Where the Reports Agree</h2>
+<div class="leans">
+{% for c in cards %}  <a class="lean" href="/{{ c.slug }}/"><div class="nm">{{ c.name }}</div><div class="v {{ c.tone }}">{{ c.big }}</div><div class="lb {{ c.tone }}">{{ c.label }}</div></a>
+{% endfor %}</div>
+<div class="agree">
+{% if agree.n %}<b>{% if agree.tone == 'bearish' %}{{ agree.bearish }} of {{ agree.n }} directional reads lean bearish.{% elif agree.tone == 'bullish' %}{{ agree.bullish }} of {{ agree.n }} directional reads lean bullish.{% else %}The directional reads are split.{% endif %}</b>{% endif %}
+Mean Reversion is read apart: it measures how stretched prices are, so a bullish reading on a down day flags <b>counter-trend bounce</b> setups, not a new uptrend.
+</div>
+
+<h2 id="risk"><span class="num">3</span>Opening Risk &amp; Key Levels</h2>
+{% if f.board %}
+<table class="t">
+  <tr><th>Index</th><th>Implied move to next open</th><th>Lean</th><th>Gap dial</th><th>Key levels</th></tr>
+{% for r in f.board %}  <tr><td><b>{{ r.index }}</b> ({{ r.etf }})</td><td>{{ r.move }}{% if r.points %} · {{ r.points }}{% endif %}</td><td class="{{ 'neg' if r.lean_dir == 'down' else 'pos' if r.lean_dir == 'up' else '' }}">{{ r.lean }}</td><td><span class="pill p-{{ r.dial|lower }}">{{ r.dial|upper }}</span></td><td>{{ r.levels }}</td></tr>
+{% endfor %}</table>
+<p class="src">from <a href="/gap-risk/">Gap Scout ›</a></p>
+{% else %}<p class="empty">Gap Scout’s 9:00 AM edition is not published yet — <a href="/gap-risk/">check Gap Scout</a>.</p>{% endif %}
+
+<h2 id="catalysts"><span class="num">4</span>Today’s Catalysts</h2>
+<div class="two">
+  <div class="box">
+    <div class="k">Overnight earnings</div>
+{% for e in f.earnings %}    <div class="row"><span class="tk">{{ e.symbol }}</span><span>{{ e.eps }}{% if e.revenue %} · {{ e.revenue }}{% endif %} · {% if e.reaction %}<b class="{{ 'neg' if e.pct < 0 else 'pos' }}">{{ e.reaction }}</b> pre-market{% else %}<span class="why">pre-market reaction not available</span>{% endif %}</span></div>
+{% else %}    <p class="empty">No verified overnight results in this morning’s Pre-Market report.</p>
+{% endfor %}    <p class="src">from <a href="/pre-market/">Pre-Market ›</a></p>
+  </div>
+  <div class="box">
+    <div class="k">Calendar (ET)</div>
+{% for c in f.calendar %}    <div class="row"><span class="tk">{{ c.time }}</span><span>{{ c.event }}{% if c.actual %} <span class="why">— actual {{ c.actual }}</span>{% endif %}</span></div>
+{% else %}    <p class="empty">No scheduled US releases listed for today.</p>
+{% endfor %}    <p class="src">from <a href="/pre-market/">Pre-Market ›</a></p>
+  </div>
+</div>
+
+<h2 id="hunt"><span class="num">5</span>Where to Hunt</h2>
+<div class="two">
+  <div class="box">
+    <div class="k">With the trend · Sector Intelligence</div>
+{% for p in f.picks %}    <div class="row"><span class="tk">{{ p.symbol }}</span><span><b class="{{ 'pos' if 'LONG' in p.direction|upper else 'neg' }}">{{ p.direction|title }}</b>{% if p.score %} · score {{ p.score }}{% endif %} <span class="why">— {{ p.catalyst }}</span></span></div>
+{% else %}    <p class="empty">Sector Intelligence picks are not published yet.</p>
+{% endfor %}    <p class="src">from <a href="/sector-intelligence/">Sector Intelligence ›</a></p>
+  </div>
+  <div class="box">
+    <div class="k">Against the trend · Mean Reversion</div>
+{% if f.oversold %}    <div class="row"><span class="tk">Oversold</span><span>{{ f.oversold|map(attribute='symbol')|join(', ') }} <span class="why">— bounce candidates only with a catalyst</span></span></div>
+{% endif %}{% if f.overbought %}    <div class="row"><span class="tk">Overbought</span><span>{{ f.overbought|map(attribute='symbol')|join(', ') }} <span class="why">— fade candidates</span></span></div>
+{% endif %}{% if f.oversold and f.oversold[0].why %}    <div class="row"><span class="tk">{{ f.oversold[0].symbol }}</span><span class="why">{{ f.oversold[0].why }}</span></div>
+{% endif %}{% if not f.oversold and not f.overbought %}    <p class="empty">Mean Reversion is not published yet.</p>
+{% endif %}    <p class="src">from <a href="/mean-reversion/">Mean Reversion ›</a></p>
+  </div>
+</div>
+
+<h2 id="flags"><span class="num">6</span>Risk Flags</h2>
+<div class="panel warn">
+  <ul>
+{% if f.bottom_line.risk %}    <li><b>Primary risk (Pre-Market):</b> {{ f.bottom_line.risk }}</li>
+{% endif %}{% for r in f.board if r.dial|lower == 'extreme' %}    <li><b>{{ r.index }} gap risk is Extreme:</b> implied move {{ r.move }} to the next open.</li>
+{% endfor %}    <li><b>Use defined risk</b> when the gap dial reads High or Extreme, and size to the implied move.</li>
+  </ul>
+</div>
+
+<h2 id="full"><span class="num">7</span>Read the Full Reports</h2>
+<div class="full">
+  <a href="/pre-market/">Pre-Market</a><a href="/gap-risk/">Gap Scout</a><a href="/sector-intelligence/">Sector Intelligence</a><a href="/mean-reversion/">Mean Reversion</a><a href="/market-wrap/">Market Wrap</a>
+</div>
+
+<p style="font-size:12px;color:var(--faint);margin-top:28px">Educational purposes only — not investment advice. Every figure above is copied from the source reports, which are generated with the assistance of AI and can contain errors. The opening paragraph is AI-written from those same figures. Confirm prices, levels and dates with your broker before acting.</p>
+</div>
+</body>
+</html>

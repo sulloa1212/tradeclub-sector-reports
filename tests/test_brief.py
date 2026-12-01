@@ -1,0 +1,109 @@
+import json
+import unittest
+from unittest import mock
+
+import brief
+
+GAP = """<h2>The Gap Board</h2><table class="board"><tr><th>Index (ETF)</th><th>Live</th><th>Day %</th><th>Impl</th><th>Lean</th><th>Dial</th><th>Levels</th></tr>
+<tr><td><a href="#ndx"><b>NDX</b> <small>(QQQ)</small></a></td><td>27,087</td><td>+1.4%</td><td>&plusmn;1.06% <small>288p</small></td><td><b>54%</b> <small>down</small></td><td><span>Extreme</span></td><td>S 26,750 / 27,000 &middot; R 27,250 / 27,500</td></tr></table>"""
+
+PM = """<section id="x"><div class="sec-title">Bottom Line — Morning Playbook</div>
+<div class="kv-row"><span class="k">Bias</span><span class="v pos">Cautiously Bullish</span></div>
+<div class="kv-row"><span class="k">Primary risk</span><span class="v neg">Fed hike priced for Dec 9</span></div></section>
+<section id="e"><div class="sec-title">Economic Calendar — Today</div><table><tr><th>Time ET</th><th>Event</th><th>Consensus</th><th>Actual</th></tr>
+<tr><td>8:30 AM</td><td>Core PCE</td><td>0.3%</td><td>0.4%</td></tr><tr><td>10:00 AM</td><td>ISM</td><td>49</td><td>awaiting</td></tr></table></section>
+<section id="earn"><div class="sec-title">Earnings Calendar</div><h3>Reported Since Last Close</h3>
+<p><b>AAA</b> — EPS (provider figure, may be adjusted) $1 vs est. $0.9: BEAT +11.1% · revenue $2B vs est. $2B: BEAT +1.0% · pre-market <b class="pos">+2.8%</b> at 8:40 AM ET</p>
+<p><b>BBB</b> — EPS $1 vs est. $1.2: MISS -16.7% · revenue $1B vs est. $1B: MISS -2.0% · pre-market <b class="neg">−9.5%</b> at 8:35 AM ET</p>
+<p><b>CCC</b> — EPS $1 vs est. $1: sources disagree — verify</p>
+<p><b>DDD</b> — EPS $1 vs est. $0.5: BEAT +100% · revenue $1B vs est. $1B: BEAT +1% · pre-market reaction not available — verify live</p>
+<h3>Upcoming</h3><p><b>EEE</b> — EPS later</p></section>"""
+
+
+class Extract(unittest.TestCase):
+    def test_gap_board(self):
+        r = brief.gap_board(GAP)[0]
+        self.assertEqual((r["index"], r["etf"], r["move"], r["points"], r["lean"], r["lean_dir"], r["dial"]),
+                         ("NDX", "QQQ", "±1.06%", "288 pts", "54% down", "down", "Extreme"))
+        self.assertIn("R 27,250", r["levels"])
+
+    def test_earnings_biggest_reaction_first_and_unverified_dropped(self):
+        rows = brief.pm_earnings(PM)
+        self.assertEqual([r["symbol"] for r in rows], ["BBB", "AAA", "DDD"])
+        self.assertEqual(rows[0]["reaction"], "−9.5%")
+        self.assertIsNone(rows[2]["reaction"])
+
+    def test_calendar_and_bottom_line(self):
+        cal = brief.pm_calendar(PM)
+        self.assertEqual(cal[0], {"time": "8:30 AM", "event": "Core PCE", "actual": "0.4%"})
+        self.assertEqual(cal[1]["actual"], "")
+        bl = brief.pm_bottom_line(PM)
+        self.assertEqual(bl, {"bias": "Cautiously Bullish", "risk": "Fed hike priced for Dec 9"})
+
+    def test_bottom_line_paragraph_shape(self):
+        html = '<section><div class="sec-title">Bottom Line</div><p>Bias: BEARISH — sharp open. Risk: hot PCE extends selling. 3 Key Levels: x</p></section>'
+        self.assertEqual(brief.pm_bottom_line(html)["risk"], "hot PCE extends selling.")
+
+    def test_missing_sections_are_empty_not_errors(self):
+        self.assertEqual(brief.gap_board("<p>nothing</p>"), [])
+        self.assertEqual(brief.pm_earnings("<p>nothing</p>"), [])
+        self.assertEqual(brief.pm_calendar(""), [])
+        self.assertEqual(brief.si_picks(""), [])
+        self.assertEqual(brief.mr_list("", "oversold"), [])
+
+
+class BigPicture(unittest.TestCase):
+    def test_number_check(self):
+        facts = '{"move": "±1.06%", "levels": "S 26,750"}'
+        self.assertTrue(brief.numbers_ok("NDX could move 1.06% with support near 26,750.", facts))
+        self.assertFalse(brief.numbers_ok("NDX could fall 3% today.", facts))
+
+    def test_no_key_uses_code_paragraph(self):
+        f = {"sidecars": {"sector-intelligence": {"headline": "Staples lead"}, "gap-risk": {"headline": "NDX extreme."}},
+             "fresh": {"sector-intelligence": True, "gap-risk": True}}
+        with mock.patch.dict("os.environ", {}, clear=True):
+            para, src = brief.big_picture(f)
+        self.assertEqual((para, src), ("Staples lead. NDX extreme.", "code"))
+
+
+class Cards(unittest.TestCase):
+    def test_gap_card_shows_index_and_risk(self):
+        f = {"sidecars": {"gap-risk": {"status_label": "NDX · EXTREME", "metric": {"type": "text"}}},
+             "fresh": {"gap-risk": True}}
+        c = [c for c in brief.lean_cards(f) if c["slug"] == "gap-risk"][0]
+        self.assertEqual((c["big"], c["label"]), ("NDX", "EXTREME RISK"))
+
+    def test_missing_report_says_so(self):
+        c = brief.lean_cards({"sidecars": {}, "fresh": {}})[0]
+        self.assertEqual((c["big"], c["label"]), ("—", "not yet published"))
+
+
+class Agreement(unittest.TestCase):
+    def test_votes(self):
+        f = {"sidecars": {"pre-market": {"metric": {"type": "gauge", "value": -38}},
+                          "sector-intelligence": {"metric": {"type": "gauge", "value": 18}}},
+             "fresh": {"pre-market": True, "sector-intelligence": True},
+             "board": [{"lean_dir": "down"}, {"lean_dir": "down"}, {"lean_dir": "up"}]}
+        a = brief.agreement(f)
+        self.assertEqual((a["n"], a["bearish"], a["bullish"], a["tone"]), (3, 2, 1, "bearish"))
+
+
+class Due(unittest.TestCase):
+    def test_waits_for_all_four(self):
+        from datetime import datetime
+        t = datetime(2026, 11, 30, 9, 5, tzinfo=brief.ET)
+        cars = {"pre-market": {"date": "2026-11-30"}, "gap-risk": {"date": "2026-11-27"},
+                "sector-intelligence": {"date": "2026-11-30"}, "mean-reversion": {"date": "2026-11-30"}}
+        with mock.patch.object(brief, "sidecar", side_effect=lambda s: cars.get(s)), \
+             mock.patch("build.market_open_today", return_value=True), \
+             mock.patch.object(brief, "SITE", brief.Path("/nonexistent")):
+            ok, why = brief.due(t)
+            self.assertFalse(ok)
+            self.assertIn("gap-risk", why)
+            cars["gap-risk"]["date"] = "2026-11-30"
+            self.assertTrue(brief.due(t)[0])
+            self.assertFalse(brief.due(t.replace(hour=17))[0])
+
+
+if __name__ == "__main__":
+    unittest.main()

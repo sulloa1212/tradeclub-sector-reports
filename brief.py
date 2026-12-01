@@ -100,7 +100,9 @@ def gap_board(html: str) -> list:
     return out
 
 
-_EARN = re.compile(r"<b>([A-Z][A-Z.]{0,6})</b>\s*—\s*EPS(.*?)</p>", re.S)
+# The code-built result line, as a paragraph ('<b>SYM</b> — EPS …') or as a
+# table cell ('SYM — EPS …', 2026-12-01) — the model chooses the layout.
+_EARN = re.compile(r"<b>([A-Z][A-Z.]{0,6})</b>\s*—\s*EPS(.*?)</p>|>\s*([A-Z][A-Z.]{0,6})\s*—\s*EPS([^<]*)<", re.S)
 
 
 def pm_earnings(html: str, limit: int = 3) -> list:
@@ -112,8 +114,8 @@ def pm_earnings(html: str, limit: int = 3) -> list:
     j = block.find("<h3", 10)
     block = block[:j] if j > 0 else block
     rows = []
-    for sym, rest in _EARN.findall(block):
-        line = text(rest)
+    for m in _EARN.finditer(block):
+        sym, line = m.group(1) or m.group(3), text(m.group(2) or m.group(4))
         eps = re.search(r":\s*(BEAT|MISS|IN LINE)\s*([+\-−]?[\d.]+%)?", line)
         rev = re.search(r"revenue.*?:\s*(BEAT|MISS|IN LINE)", line)
         react = re.search(r"pre-market\s*([+\-−][\d.]+%)\s*at\s*([\d:]+\s*[AP]M ET)", line)
@@ -150,12 +152,22 @@ def pm_bottom_line(html: str) -> dict:
             for kk, v in kv.items():
                 if kk.startswith(k):
                     return v
-            m = re.search(re.escape(k) + r"\s*:\s*(.*?)(?=\s(?:Best|Strongest|Weak|Weakest|Opportunity|Risk|Primary risk|3 Key|Level 1|Three takeaways)\b|$)",
-                          flat, re.I)
+            m = re.search(re.escape(k) + r"\s*:\s*(.*?)(?=\s(?:Best|Strongest|Weak|Weakest|Opportunity|Risk|Primary risk|"
+                          r"\d Key|Key levels|Level 1|\w+ takeaways)\b|$)", flat, re.I)
             if m:
                 return m.group(1).strip()
         return ""
-    return {"bias": pick("bias"), "risk": pick("primary risk", "risk")}
+    return {"bias": pick("bias"), "risk": _clip(pick("primary risk", "risk"))}
+
+
+def _clip(s: str, limit: int = 240) -> str:
+    """Whole sentences up to `limit` characters (the first one always kept)."""
+    out = ""
+    for sent in re.split(r"(?<=[.!?])\s+", s):
+        if out and len(out) + 1 + len(sent) > limit:
+            break
+        out = f"{out} {sent}".strip()
+    return out
 
 
 def si_picks(html: str, limit: int = 3) -> list:

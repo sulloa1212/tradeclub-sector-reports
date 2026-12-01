@@ -44,6 +44,33 @@ class Extract(unittest.TestCase):
         html = '<section><div class="sec-title">Bottom Line</div><p>Bias: BEARISH — sharp open. Risk: hot PCE extends selling. 3 Key Levels: x</p></section>'
         self.assertEqual(brief.pm_bottom_line(html)["risk"], "hot PCE extends selling.")
 
+    def test_earnings_table_shape(self):
+        # 2026-12-01: Pre-Market printed the result lines in a table, and the box came out empty.
+        html = """<section><div class="sec-title">Earnings Calendar</div><h3>Reported Since Last Close — Freshest Results</h3><table>
+<tr><th>Ticker</th><th>Result Line</th><th>Read</th></tr>
+<tr><td><b class="neg">RBRK</b></td><td>RBRK — EPS $0.27 vs est. $0.08: BEAT +222.2% · revenue $461.5M vs est. $439.0M: BEAT +5.1% · pre-market −15.8% at 8:40 AM ET</td><td>Beat, trading down.</td></tr>
+<tr><td><b class="neg">CPRT</b></td><td>CPRT — EPS $0.37 vs est. $0.41: MISS −8.8% · revenue $1.2B vs est. $1.2B: MISS −0.4% · pre-market −4.1% at 8:35 AM ET</td><td>Clean miss.</td></tr>
+<tr><td><b>NIO</b></td><td>NIO — EPS $−0.07 vs est. $−0.09: sources disagree — verify · pre-market −4.8% at 8:40 AM ET</td><td>x</td></tr>
+<tr><td><b>VSTS</b></td><td>VSTS — EPS $0.21 vs est. $0.17: BEAT +22.7% · revenue $661.8M vs est. $679.2M: MISS −2.6% · pre-market −0.1% at 8:33 AM ET</td><td>x</td></tr>
+</table><h3>Upcoming Today</h3></section>"""
+        rows = brief.pm_earnings(html)
+        self.assertEqual([r["symbol"] for r in rows], ["RBRK", "CPRT", "VSTS"])
+        self.assertEqual((rows[0]["eps"], rows[0]["revenue"], rows[0]["reaction"]), ("EPS beat +222.2%", "revenue beat", "−15.8%"))
+        self.assertEqual(rows[1]["eps"], "EPS miss −8.8%")
+
+    def test_bottom_line_risk_stops_before_levels_and_takeaways(self):
+        # 2026-12-01: 'Risk:' ran on through 'Key levels:' and '3 takeaways:'.
+        html = ('<section><div class="sec-title">Bottom Line — Morning Playbook</div><p>Opportunity: spreads on MRVL. '
+                "Risk: RBRK's beat-and-fall pre-market (-15.8%) is a warning shot. CPRT also missed and is down 4.1%. "
+                "Earnings season isn't rewarding beats uniformly. Don't assume a good number = a gap up. "
+                "Key levels: SPX pivot 7,358 · support 6,897 3 takeaways: (1) Treat RBRK's reaction as a sector read.</p></section>")
+        risk = brief.pm_bottom_line(html)["risk"]
+        self.assertTrue(risk.startswith("RBRK's beat-and-fall"))
+        self.assertNotIn("Key levels", risk)
+        self.assertNotIn("takeaways", risk)
+        self.assertLessEqual(len(risk), 240)
+        self.assertTrue(risk.endswith("."))
+
     def test_missing_sections_are_empty_not_errors(self):
         self.assertEqual(brief.gap_board("<p>nothing</p>"), [])
         self.assertEqual(brief.pm_earnings("<p>nothing</p>"), [])

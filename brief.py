@@ -282,7 +282,10 @@ def big_picture(facts: dict) -> tuple[str, str]:
         para = "".join(b.text for b in resp.content if getattr(b, "type", "") == "text").strip()
         if para and numbers_ok(para, facts_text) and len(para.split()) <= 110:
             return para, "ai"
-        log.warning("big-picture paragraph failed the number check — using the code fallback")
+        have = {n.replace(",", "") for n in _NUM.findall(facts_text)}
+        bad = [n for n in _NUM.findall(para) if n.replace(",", "") not in have]
+        log.warning("big-picture paragraph rejected (numbers not in facts: %s; rounding word: %s; words: %d)"
+                    " — using the code fallback", bad, bool(_ROUNDED.search(para)), len(para.split()))
     except Exception as e:  # noqa: BLE001
         log.warning("big-picture call failed (%s) — using the code fallback", type(e).__name__)
     return fallback_paragraph(facts), "code"

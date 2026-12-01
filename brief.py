@@ -241,8 +241,15 @@ def agreement(facts: dict) -> dict:
 _NUM = re.compile(r"\d[\d,]*(?:\.\d+)?")
 
 
+_ROUNDED = re.compile(r"(?:\bnear|\babout|\baround|\broughly|\bapproximately|\bnearly|\balmost|~)\s*\$?\d", re.I)
+
+
 def numbers_ok(paragraph: str, facts_text: str) -> bool:
-    """Every number in the AI paragraph must appear in the facts it was given."""
+    """Every number in the AI paragraph must appear in the facts it was given,
+    and none may be a rounding ('VIX near 24' when the reports say 23.8 —
+    2026-11-30, the first live run). Rounding words before a number fail."""
+    if _ROUNDED.search(paragraph):
+        return False
     have = {n.replace(",", "") for n in _NUM.findall(facts_text)}
     return all(n.replace(",", "") in have for n in _NUM.findall(paragraph))
 
@@ -268,12 +275,12 @@ def big_picture(facts: dict) -> tuple[str, str]:
             system=("You write the opening paragraph of a 2-minute morning brief for options traders, "
                     "in Michael Wade's calm, risk-first voice. Use ONLY the facts provided. Every number "
                     "you write must appear in the facts exactly as given; never compute, round or add "
-                    "numbers. No predictions, no trade instructions, no hype. Plain text, 3-4 sentences, "
-                    "under 90 words."),
+                    "numbers, and never write 'near', 'about', 'around' or '~' before a number. No greeting, "
+                    "no predictions, no trade instructions, no hype. Plain text, 3-4 sentences, under 90 words."),
             messages=[{"role": "user", "content": "Facts from today's published reports (JSON):\n" + facts_text}],
         )
         para = "".join(b.text for b in resp.content if getattr(b, "type", "") == "text").strip()
-        if para and numbers_ok(para, facts_text) and len(para) < 900:
+        if para and numbers_ok(para, facts_text) and len(para.split()) <= 110:
             return para, "ai"
         log.warning("big-picture paragraph failed the number check — using the code fallback")
     except Exception as e:  # noqa: BLE001

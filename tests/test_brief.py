@@ -57,6 +57,9 @@ class BigPicture(unittest.TestCase):
         facts = '{"move": "±1.06%", "levels": "S 26,750"}'
         self.assertTrue(brief.numbers_ok("NDX could move 1.06% with support near 26,750.", facts))
         self.assertFalse(brief.numbers_ok("NDX could fall 3% today.", facts))
+        # 2026-11-30: 'VIX near 24' passed because 24 was elsewhere in the facts
+        self.assertFalse(brief.numbers_ok("VIX is running near 24.", '{"vix": "23.8", "date": "Nov 24"}'))
+        self.assertFalse(brief.numbers_ok("about $3.15B", '{"x": "$3.15B"}'))
 
     def test_no_key_uses_code_paragraph(self):
         f = {"sidecars": {"sector-intelligence": {"headline": "Staples lead"}, "gap-risk": {"headline": "NDX extreme."}},

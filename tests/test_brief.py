@@ -55,7 +55,7 @@ class Extract(unittest.TestCase):
 class BigPicture(unittest.TestCase):
     def test_number_check(self):
         facts = '{"move": "±1.06%", "levels": "S 26,750"}'
-        self.assertTrue(brief.numbers_ok("NDX could move 1.06% with support near 26,750.", facts))
+        self.assertTrue(brief.numbers_ok("NDX could move 1.06% with support at 26,750.", facts))
         self.assertFalse(brief.numbers_ok("NDX could fall 3% today.", facts))
         # 2026-11-30: 'VIX near 24' passed because 24 was elsewhere in the facts
         self.assertFalse(brief.numbers_ok("VIX is running near 24.", '{"vix": "23.8", "date": "Nov 24"}'))

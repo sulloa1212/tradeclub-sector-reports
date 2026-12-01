@@ -110,3 +110,19 @@ class Due(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Retry(unittest.TestCase):
+    def test_one_corrective_retry_then_ai_text(self):
+        import types
+        replies = iter(["VIX is near 24 today and NDX is Extreme.", "NDX gap risk is Extreme at ±1.06%."])
+        def create(**kw):
+            return types.SimpleNamespace(content=[types.SimpleNamespace(type="text", text=next(replies))])
+        client = mock.MagicMock()
+        client.return_value.messages.create.side_effect = create
+        f = {"date": "2026-11-30", "fresh": {}, "sidecars": {}, "board": [{"move": "±1.06%", "dial": "Extreme"}]}
+        with mock.patch.dict("os.environ", {"ANTHROPIC_API_KEY": "x"}), mock.patch("anthropic.Anthropic", client):
+            para, src = brief.big_picture(f)
+        self.assertEqual((para, src), ("NDX gap risk is Extreme at ±1.06%.", "ai"))
+        second = client.return_value.messages.create.call_args_list[1].kwargs["messages"]
+        self.assertIn("rounding word", second[-1]["content"])

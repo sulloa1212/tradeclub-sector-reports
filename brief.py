@@ -270,22 +270,33 @@ def big_picture(facts: dict) -> tuple[str, str]:
     try:
         from anthropic import Anthropic
         client = Anthropic(max_retries=3, timeout=120)
-        resp = client.messages.create(
-            model=MODEL, max_tokens=400,
-            system=("You write the opening paragraph of a 2-minute morning brief for options traders, "
-                    "in Michael Wade's calm, risk-first voice. Use ONLY the facts provided. Every number "
-                    "you write must appear in the facts exactly as given; never compute, round or add "
-                    "numbers, and never write 'near', 'about', 'around' or '~' before a number. No greeting, "
-                    "no predictions, no trade instructions, no hype. Plain text, 3-4 sentences, under 90 words."),
-            messages=[{"role": "user", "content": "Facts from today's published reports (JSON):\n" + facts_text}],
-        )
-        para = "".join(b.text for b in resp.content if getattr(b, "type", "") == "text").strip()
-        if para and numbers_ok(para, facts_text) and len(para.split()) <= 110:
-            return para, "ai"
+        system = ("You write the opening paragraph of a 2-minute morning brief for options traders, "
+                  "in Michael Wade's calm, risk-first voice. Use ONLY the facts provided. Every number "
+                  "you write must appear in the facts exactly as given; never compute, round or add "
+                  "numbers, and never write 'near', 'about', 'around', 'roughly', 'nearly', 'almost' or '~' "
+                  "before a number. No greeting, no predictions, no trade instructions, no hype. "
+                  "Plain text, 3-4 sentences, under 90 words.")
+        messages = [{"role": "user", "content": "Facts from today's published reports (JSON):\n" + facts_text}]
         have = {n.replace(",", "") for n in _NUM.findall(facts_text)}
-        bad = [n for n in _NUM.findall(para) if n.replace(",", "") not in have]
-        log.warning("big-picture paragraph rejected (numbers not in facts: %s; rounding word: %s; words: %d)"
-                    " — using the code fallback", bad, bool(_ROUNDED.search(para)), len(para.split()))
+        for attempt in (1, 2):                       # one corrective retry, then code text
+            resp = client.messages.create(model=MODEL, max_tokens=400, system=system, messages=messages)
+            para = "".join(b.text for b in resp.content if getattr(b, "type", "") == "text").strip()
+            bad = [n for n in _NUM.findall(para) if n.replace(",", "") not in have]
+            rounded = bool(_ROUNDED.search(para))
+            words = len(para.split())
+            if para and not bad and not rounded and words <= 110:
+                return para, "ai"
+            log.warning("big-picture attempt %d rejected (numbers not in facts: %s; rounding word: %s; "
+                        "words: %d)", attempt, bad, rounded, words)
+            problems = []
+            if bad:
+                problems.append("these numbers are not in the facts: " + ", ".join(bad))
+            if rounded:
+                problems.append("you used a rounding word before a number; quote the exact figure instead")
+            if words > 110:
+                problems.append(f"it is {words} words; keep it under 90")
+            messages = messages + [{"role": "assistant", "content": para},
+                                   {"role": "user", "content": "Rewrite it. Problems: " + "; ".join(problems) + "."}]
     except Exception as e:  # noqa: BLE001
         log.warning("big-picture call failed (%s) — using the code fallback", type(e).__name__)
     return fallback_paragraph(facts), "code"

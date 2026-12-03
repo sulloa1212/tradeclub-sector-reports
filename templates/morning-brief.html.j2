@@ -85,8 +85,12 @@ Mean Reversion is read apart: it measures how stretched prices are, so a bullish
   </div>
   <div class="box">
     <div class="k">Calendar (ET)</div>
-{% for c in f.calendar %}    <div class="row"><span class="tk">{{ c.time }}</span><span>{{ c.event }}{% if c.actual %} <span class="why">— actual {{ c.actual }}</span>{% endif %}</span></div>
+{% for c in f.calendar %}    <div class="row"><span class="tk">{{ c.time }}</span><span>{{ c.event }}{% if c.importance %} <span class="pill p-high">{{ c.importance }}</span>{% endif %}
+      {%- if c.actual %} <span class="why">— actual <b>{{ c.actual }}</b>{% if c.consensus %} vs {{ c.consensus }} est.{% endif %}{% if c.source == 'feed' %} · updated {{ f.built_at }}{% endif %}</span>
+      {%- elif c.status == 'released' %} <span class="why">— released {{ c.time }}; not in our data feed yet, check your platform</span>
+      {%- elif c.consensus %} <span class="why">— est. {{ c.consensus }}</span>{% endif %}</span></div>
 {% else %}    <p class="empty">No scheduled US releases listed for today.</p>
+{% endfor %}{% for c in f.tomorrow %}    <div class="row"><span class="tk wrn">Tomorrow {{ c.time }}</span><span>{{ c.event }}{% if c.importance %} <span class="pill p-high">{{ c.importance }}</span>{% endif %}{% if c.consensus %} <span class="why">— est. {{ c.consensus }}</span>{% endif %}</span></div>
 {% endfor %}    <p class="src">from <a href="/pre-market/">Pre-Market ›</a></p>
   </div>
 </div>

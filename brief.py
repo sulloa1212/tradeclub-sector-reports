@@ -10,6 +10,7 @@ replaced by a code-written one). Nothing here re-derives a figure.
   python brief.py --should-run   # exit 0 if due, 3 if not (workflow guard)
   python brief.py --force        # build even if already built / not due
   python brief.py --preview      # write to site/preview/morning-brief/ only
+  python brief.py --preview --as-of 9:03   # …as if built at 9:03 AM ET today
 """
 from __future__ import annotations
 
@@ -129,15 +130,129 @@ def pm_earnings(html: str, limit: int = 3) -> list:
     return rows[:limit]
 
 
-def pm_calendar(html: str, limit: int = 4) -> list:
+_IMPORTANCE = re.compile(r"\s+(HIGH|MEGA|MEDIUM|LOW)$")
+_CLOCK = re.compile(r"(\d{1,2}:\d{2}\s*[AP]M)")
+
+
+def pm_calendar(html: str) -> dict:
+    """Every row of Pre-Market's calendar: {'today': [...], 'tomorrow': [...]}.
+    'Actual' is blank where the page said Awaiting (refresh_calendar fills it)."""
     sec = section_by_title(html, "Economic Calendar")
     t = re.search(r"<table[^>]*>(.*?)</table>", sec, re.S)
-    out = []
+    out = {"today": [], "tomorrow": []}
     for c in _rows(t.group(1)) if t else []:
-        if len(c) >= 2 and re.match(r"\d{1,2}:\d{2}\s*[AP]M", c[0]):
-            actual = c[3] if len(c) > 3 and c[3] and c[3].lower() not in ("awaiting", "—", "-") else ""
-            out.append({"time": c[0], "event": c[1], "actual": actual})
-    return out[:limit]
+        clock = _CLOCK.search(c[0]) if c else None
+        if len(c) < 2 or not clock or not re.match(r"(Tomorrow\s+)?\d{1,2}:\d{2}", c[0], re.I):
+            continue
+        imp = _IMPORTANCE.search(c[1])
+        actual = c[3] if len(c) > 3 and re.search(r"\d", c[3]) else ""
+        row = {"time": clock.group(1), "event": _IMPORTANCE.sub("", c[1]).strip(),
+               "importance": imp.group(1) if imp else "",
+               "consensus": re.sub(r"\s*est\.?$", "", c[2]).strip() if len(c) > 2 else "", "actual": actual}
+        out["tomorrow" if c[0].lower().startswith("tomorrow") else "today"].append(row)
+    return out
+
+
+# ── released numbers the Pre-Market page did not have yet ────────────────
+# Pre-Market collects at ~8:40 and its feed can lag the 8:30 releases
+# (2026-12-03: both claims rows said 'Awaiting'). By ~9:05 the feed usually
+# has them, so the Brief asks again for released rows only. Values come from
+# the feed as published; the log records counts, never values.
+
+def feed_calendar(day: str) -> list | None:
+    """Today's US rows from the FMP economic calendar, or None on any failure."""
+    try:
+        from mwtc.sources import fmp
+        rows = fmp.economic_calendar(days=1)
+    except Exception as e:  # noqa: BLE001
+        log.warning("calendar feed unavailable (%s)", type(e).__name__)
+        return None
+    if rows is None:
+        return None
+    return [r for r in rows if str(r.get("date", "")).startswith(day)]
+
+
+def _tokens(name: str) -> set:
+    name = re.sub(r"\([^)]*\)", " ", name.lower())
+    return set(re.findall(r"[a-z0-9]+", name)) - {"the", "of", "s", "u"}
+
+
+def _feed_match(event: str, feed: list) -> dict | None:
+    want, best, score = _tokens(event), None, 0.0
+    for r in feed:
+        have = _tokens(str(r.get("event", "")))
+        if not want or not have:
+            continue
+        s = 1.0 if want <= have and len(have) - len(want) <= 1 else len(want & have) / len(want | have)
+        if s > score:
+            best, score = r, s
+    return best if score >= 0.6 else None
+
+
+def _format_like(value, consensus: str, estimate) -> str:
+    """The feed's number in the page's own units: '195K' + estimate 195000
+    → actual 181000 shows as '181K'. Without a usable estimate to scale
+    against, the feed's raw number is shown."""
+    m = re.match(r"\s*([+\-−]?)\$?([\d,]*\.?\d+)\s*([A-Za-z%]*)", consensus or "")
+    try:
+        v = float(value)
+    except (TypeError, ValueError):
+        return ""
+    if m and estimate not in (None, "", 0):
+        page = float(m.group(2).replace(",", "")) * (-1 if m.group(1) in "-−" and m.group(1) else 1)
+        if page:
+            ratio = float(estimate) / page
+            for f in (1, 1e3, 1e6, 1e9, 1e-3):
+                if abs(ratio - f) <= 0.02 * f:
+                    v /= f
+                    decimals = len(m.group(2).split(".")[1]) if "." in m.group(2) else 0
+                    num = f"{abs(v):,.{decimals}f}"
+                    sign = "−" if v < 0 else ("+" if m.group(1) == "+" else "")
+                    return f"{sign}{num}{m.group(3)}"
+    return f"{v:,.10g}"
+
+
+def refresh_calendar(rows: list, t: datetime, feed: list | None) -> list:
+    """Mark each of today's rows released/upcoming at time `t`, and fill a
+    released row's blank actual from the feed when the feed has it."""
+    out, filled, missing = [], 0, 0
+    for r in rows:
+        r = dict(r, status="upcoming", source="pre-market" if r.get("actual") else "")
+        try:
+            at = datetime.strptime(r["time"].replace(" ", ""), "%I:%M%p").replace(
+                year=t.year, month=t.month, day=t.day, tzinfo=t.tzinfo)
+            r["status"] = "released" if at <= t else "upcoming"
+        except ValueError:
+            pass
+        if r["status"] == "released" and not r["actual"] and feed:
+            hit = _feed_match(r["event"], feed)
+            if hit and hit.get("actual") not in (None, ""):
+                r["actual"] = _format_like(hit["actual"], r.get("consensus", ""), hit.get("estimate"))
+                r["source"] = "feed" if r["actual"] else ""
+        if r["status"] == "released" and not r["actual"]:
+            missing += 1
+        filled += r["source"] == "feed"
+        out.append(r)
+    log.info("calendar refresh: %d released rows filled from the feed, %d released rows still without a number%s",
+             filled, missing, "" if feed is not None else " (feed unavailable)")
+    return out
+
+
+_PENDING = re.compile(r"\b(pending|awaiting|still to come|yet to|due at|due out|scheduled for|on deck|ahead at|will (?:be )?(?:release|print|report|hit))\b", re.I)
+
+
+def timing_problems(paragraph: str, rows: list) -> list:
+    """Released events the paragraph calls pending (clause by clause)."""
+    released = [r for r in rows if r.get("status") == "released"]
+    bad = []
+    for clause in re.split(r"[.;:,]\s+|\s+while\s+|\s+but\s+", paragraph):
+        if not _PENDING.search(clause):
+            continue
+        for r in released:
+            name = re.sub(r"\s*\([^)]*\)", "", r["event"])
+            if r["time"].split()[0] in clause or name.lower() in clause.lower():
+                bad.append(name)
+    return sorted(set(bad))
 
 
 def pm_bottom_line(html: str) -> dict:
@@ -204,19 +319,26 @@ def mr_list(html: str, sid: str, limit: int = 4) -> list:
     return out[:limit]
 
 
-def gather(today: str) -> dict:
-    """Everything the brief shows, read from today's published pages."""
+def gather(today: str, t: datetime | None = None) -> dict:
+    """Everything the brief shows, read from today's published pages; `t` is
+    the build time that decides which calendar rows are already released."""
+    t = t or now_et()
     cars = {s: sidecar(s) for s in MORNING + ("market-wrap",)}
     fresh = {s: bool(cars[s] and cars[s].get("date") == today) for s in MORNING}
     pm = page("pre-market") if fresh["pre-market"] else ""
     gs = page("gap-risk") if fresh["gap-risk"] else ""
     si = page("sector-intelligence") if fresh["sector-intelligence"] else ""
     mr = page("mean-reversion") if fresh["mean-reversion"] else ""
+    cal = pm_calendar(pm) if pm else {"today": [], "tomorrow": []}
+    rows = refresh_calendar(cal["today"], t, [])
+    if any(r["status"] == "released" and not r["actual"] for r in rows):
+        rows = refresh_calendar(cal["today"], t, feed_calendar(today))
     return {
-        "date": today, "fresh": fresh, "sidecars": cars,
+        "date": today, "built_at": t.strftime("%-I:%M %p ET"), "fresh": fresh, "sidecars": cars,
         "board": gap_board(gs) if gs else [],
         "earnings": pm_earnings(pm) if pm else [],
-        "calendar": pm_calendar(pm) if pm else [],
+        "calendar": rows,
+        "tomorrow": cal["tomorrow"],
         "bottom_line": pm_bottom_line(pm) if pm else {},
         "picks": si_picks(si) if si else [],
         "oversold": mr_list(mr, "oversold") if mr else [],
@@ -287,6 +409,9 @@ def big_picture(facts: dict) -> tuple[str, str]:
                   "you write must appear in the facts exactly as given; never compute, round or add "
                   "numbers, and never write 'near', 'about', 'around', 'roughly', 'nearly', 'almost' or '~' "
                   "before a number. No greeting, no predictions, no trade instructions, no hype. "
+                  f"The brief is published at {facts.get('built_at', 'the open')}: calendar events with "
+                  "status 'released' have already happened — give their actual if one is listed, and never "
+                  "call them pending, awaiting or upcoming. "
                   "Plain text, 3-4 sentences, under 90 words.")
         messages = [{"role": "user", "content": "Facts from today's published reports (JSON):\n" + facts_text}]
         have = {n.replace(",", "") for n in _NUM.findall(facts_text)}
@@ -296,11 +421,15 @@ def big_picture(facts: dict) -> tuple[str, str]:
             bad = [n for n in _NUM.findall(para) if n.replace(",", "") not in have]
             rounded = bool(_ROUNDED.search(para))
             words = len(para.split())
-            if para and not bad and not rounded and words <= 110:
+            late = timing_problems(para, facts.get("calendar") or [])
+            if para and not bad and not rounded and words <= 110 and not late:
                 return para, "ai"
             log.warning("big-picture attempt %d rejected (numbers not in facts: %s; rounding word: %s; "
-                        "words: %d)", attempt, bad, rounded, words)
+                        "words: %d; released events called pending: %s)", attempt, bad, rounded, words, late)
             problems = []
+            if late:
+                problems.append(f"these were already released before {facts.get('built_at')}, so do not call them "
+                                "pending: " + ", ".join(late))
             if bad:
                 problems.append("these numbers are not in the facts: " + ", ".join(bad))
             if rounded:
@@ -431,15 +560,19 @@ def main(argv=None) -> int:
     ap.add_argument("--should-run", action="store_true")
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--preview", action="store_true")
+    ap.add_argument("--as-of", help="preview only: build as if at this ET clock time today, e.g. 9:03")
     a = ap.parse_args(argv)
     t = now_et()
+    if a.as_of and a.preview:
+        h, m = (int(x) for x in a.as_of.split(":"))
+        t = t.replace(hour=h, minute=m, second=0, microsecond=0)
     ok, why = due(t, force=a.force or a.preview)
     print(f"Morning Brief: {why}")
     if a.should_run:
         return 0 if ok else 3
     if not ok:
         return 0
-    facts = gather(t.date().isoformat())
+    facts = gather(t.date().isoformat(), t)
     para, src = big_picture(facts)
     print(f"Big Picture written by {src}")
     html = render(facts, para, t)

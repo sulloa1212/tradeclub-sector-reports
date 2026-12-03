@@ -18,12 +18,20 @@ on:
         description: "Build now even if already built or outside the morning window"
         type: boolean
         default: false
+      preview:
+        description: "Build from this branch to the unlisted /preview/morning-brief/ page only"
+        type: boolean
+        default: false
+      as_of:
+        description: "Preview only: build as if at this ET time today (e.g. 9:03)"
+        type: string
+        default: ""
 
 permissions:
   contents: write
 
 concurrency:
-  group: build-morning-brief
+  group: build-morning-brief${{ inputs.preview && '-preview' || '' }}
   cancel-in-progress: false
 
 jobs:
@@ -31,10 +39,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - name: Check out main (latest, including the run that just finished)
+      - name: Check out main (latest, including the run that just finished) — or the branch for a preview
         uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ inputs.preview && github.ref || 'main' }}
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -48,7 +56,12 @@ jobs:
         id: due
         env:
           FORCE_IN: ${{ inputs.force }}
+          PREVIEW_IN: ${{ inputs.preview }}
         run: |
+          if [ "$PREVIEW_IN" = "true" ]; then echo "go=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ "$GITHUB_REF_NAME" != "main" ] && [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            echo "::error::Ref '$GITHUB_REF_NAME' is not main — re-run with preview=true (a preview publishes only the unlisted preview page)."; exit 1
+          fi
           if [ "$FORCE_IN" = "true" ]; then echo "go=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           set +e
           python brief.py --should-run
@@ -62,11 +75,34 @@ jobs:
         if: steps.due.outputs.go == 'true'
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          # Released calendar rows Pre-Market still had as 'Awaiting' are re-checked here.
+          FMP_API_KEY: ${{ secrets.FMP_API_KEY }}
+          FORCE_IN: ${{ inputs.force }}
+          PREVIEW_IN: ${{ inputs.preview }}
+          AS_OF_IN: ${{ inputs.as_of }}
         run: |
-          if [ "${{ inputs.force }}" = "true" ]; then python brief.py --force; else python brief.py; fi
+          if [ "$PREVIEW_IN" = "true" ]; then python brief.py --preview ${AS_OF_IN:+--as-of "$AS_OF_IN"}
+          elif [ "$FORCE_IN" = "true" ]; then python brief.py --force; else python brief.py; fi
+
+      - name: Publish the preview page (unlisted, noindex) to main
+        if: steps.due.outputs.go == 'true' && inputs.preview == true
+        run: |
+          cp site/preview/morning-brief/index.html "$RUNNER_TEMP/brief-preview.html"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          for i in $(seq 1 10); do
+            git fetch origin main && git checkout -q -B publish-preview FETCH_HEAD
+            mkdir -p site/preview/morning-brief
+            cp "$RUNNER_TEMP/brief-preview.html" site/preview/morning-brief/index.html
+            git add -f site/preview/morning-brief/index.html     # .gitignore matches preview/
+            git commit -q -m "Preview: morning-brief (${GITHUB_REF_NAME})" || { echo "Nothing to commit"; exit 0; }
+            if git push origin HEAD:main; then echo "pushed preview"; exit 0; fi
+            sleep $((i % 5 + 1))
+          done
+          echo "ERROR: could not push the preview"; exit 1
 
       - name: Commit & push (race-safe)
-        if: steps.due.outputs.go == 'true'
+        if: steps.due.outputs.go == 'true' && inputs.preview != true
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"

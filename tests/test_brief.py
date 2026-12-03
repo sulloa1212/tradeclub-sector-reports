@@ -34,8 +34,9 @@ class Extract(unittest.TestCase):
         self.assertIsNone(rows[2]["reaction"])
 
     def test_calendar_and_bottom_line(self):
-        cal = brief.pm_calendar(PM)
-        self.assertEqual(cal[0], {"time": "8:30 AM", "event": "Core PCE", "actual": "0.4%"})
+        cal = brief.pm_calendar(PM)["today"]
+        self.assertEqual(cal[0], {"time": "8:30 AM", "event": "Core PCE", "importance": "", "consensus": "0.3%",
+                                  "actual": "0.4%"})
         self.assertEqual(cal[1]["actual"], "")
         bl = brief.pm_bottom_line(PM)
         self.assertEqual(bl, {"bias": "Cautiously Bullish", "risk": "Fed hike priced for Dec 9"})
@@ -74,7 +75,7 @@ class Extract(unittest.TestCase):
     def test_missing_sections_are_empty_not_errors(self):
         self.assertEqual(brief.gap_board("<p>nothing</p>"), [])
         self.assertEqual(brief.pm_earnings("<p>nothing</p>"), [])
-        self.assertEqual(brief.pm_calendar(""), [])
+        self.assertEqual(brief.pm_calendar(""), {"today": [], "tomorrow": []})
         self.assertEqual(brief.si_picks(""), [])
         self.assertEqual(brief.mr_list("", "oversold"), [])
 
@@ -94,6 +95,70 @@ class BigPicture(unittest.TestCase):
         with mock.patch.dict("os.environ", {}, clear=True):
             para, src = brief.big_picture(f)
         self.assertEqual((para, src), ("Staples lead. NDX extreme.", "code"))
+
+
+# Pre-Market's calendar on 2026-12-03, trimmed: the 8:30 claims rows still said
+# 'Awaiting' when the page was built, and the Brief copied that at 9:03.
+CAL = """<section><div class="sec-title">Economic Calendar — Today</div><table>
+<tr><th>Time (ET)</th><th>Event</th><th>Consensus</th><th>Actual</th><th>Read</th></tr>
+<tr><td class="dt">8:30 AM</td><td><b>Challenger Job Cuts (Nov)</b></td><td>48K est.</td><td><b class="neg">75.3K</b></td><td>Already released.</td></tr>
+<tr><td class="dt">8:30 AM</td><td><b>Initial Jobless Claims (Nov/28)</b> <span class="tag t-warn">HIGH</span></td><td>195K est.</td><td style="color:var(--faint)">Awaiting</td><td>x</td></tr>
+<tr><td class="dt">8:30 AM</td><td><b>Continuing Claims (Nov/21)</b> <span class="tag t-warn">HIGH</span></td><td>1,720K est.</td><td style="color:var(--faint)">Awaiting</td><td>x</td></tr>
+<tr><td class="dt">10:00 AM</td><td><b>ISM Services PMI (Nov)</b> <span class="tag t-warn">HIGH</span></td><td>54.5 est.</td><td style="color:var(--faint)">Awaiting</td><td>x</td></tr>
+<tr><td class="dt">10:00 AM</td><td><b>Factory Orders MoM (Oct)</b></td><td>+0.4% est.</td><td style="color:var(--faint)">Awaiting</td><td>x</td></tr>
+<tr><td class="dt">10:30 AM</td><td><b>EIA Nat Gas Storage Change (Nov/27)</b></td><td>−23B est.</td><td style="color:var(--faint)">Awaiting</td><td>x</td></tr>
+<tr><td class="dt" style="color:var(--warn)">Tomorrow 8:30 AM</td><td><b>Non-Farm Payrolls (Nov)</b> <span class="tag t-warn">MEGA</span></td><td>90K est.</td><td style="color:var(--faint)">Friday</td><td>x</td></tr>
+</table></section>"""
+
+# Feed rows in FMP's economic-calendar shape (values made up for the test).
+FEED = [
+    {"date": "2026-12-03 13:30:00", "event": "Initial Jobless Claims", "estimate": 195000, "actual": 181000, "unit": ""},
+    {"date": "2026-12-03 13:30:00", "event": "Jobless Claims 4-week Average", "estimate": None, "actual": 194000, "unit": ""},
+    {"date": "2026-12-03 13:30:00", "event": "Continuing Jobless Claims", "estimate": 1720000, "actual": 1730000, "unit": ""},
+    {"date": "2026-12-03 15:00:00", "event": "ISM Services PMI", "estimate": 54.5, "actual": None, "unit": ""},
+]
+
+
+class Calendar(unittest.TestCase):
+    def setUp(self):
+        from datetime import datetime
+        self.t = datetime(2026, 12, 3, 9, 3, tzinfo=brief.ET)
+
+    def test_every_row_kept_and_tomorrow_split_off(self):
+        cal = brief.pm_calendar(CAL)
+        self.assertEqual(len(cal["today"]), 6)
+        self.assertEqual(cal["today"][1], {"time": "8:30 AM", "event": "Initial Jobless Claims (Nov/28)", "importance": "HIGH",
+                                           "consensus": "195K", "actual": ""})
+        self.assertEqual(cal["today"][0]["actual"], "75.3K")
+        self.assertEqual([(r["time"], r["event"], r["importance"]) for r in cal["tomorrow"]],
+                         [("8:30 AM", "Non-Farm Payrolls (Nov)", "MEGA")])
+
+    def test_released_rows_filled_from_the_feed(self):
+        rows = brief.refresh_calendar(brief.pm_calendar(CAL)["today"], self.t, FEED)
+        by = {r["event"].split(" (")[0]: r for r in rows}
+        self.assertEqual((by["Initial Jobless Claims"]["actual"], by["Initial Jobless Claims"]["source"]), ("181K", "feed"))
+        self.assertEqual(by["Continuing Claims"]["actual"], "1,730K")
+        self.assertEqual((by["Challenger Job Cuts"]["actual"], by["Challenger Job Cuts"]["source"]), ("75.3K", "pre-market"))
+        self.assertEqual([r["status"] for r in rows], ["released"] * 3 + ["upcoming"] * 3)
+        self.assertEqual(by["ISM Services PMI"]["actual"], "")           # not released yet: never filled
+
+    def test_released_but_not_in_the_feed_says_so(self):
+        rows = brief.refresh_calendar(brief.pm_calendar(CAL)["today"], self.t, [])
+        claims = rows[1]
+        self.assertEqual((claims["status"], claims["actual"], claims["source"]), ("released", "", ""))
+
+    def test_feed_failure_leaves_the_page_as_published(self):
+        rows = brief.refresh_calendar(brief.pm_calendar(CAL)["today"], self.t, None)
+        self.assertEqual(rows[0]["actual"], "75.3K")
+        self.assertEqual(rows[1]["status"], "released")
+
+    def test_pending_wording_for_a_released_event_fails(self):
+        rows = brief.refresh_calendar(brief.pm_calendar(CAL)["today"], self.t, FEED)
+        bad = ("Challenger job cuts for November came in at 75.3K, with Initial Jobless Claims, Continuing Claims, "
+               "and ISM Services PMI still pending at 8:30 and 10:00 AM.")
+        self.assertTrue(brief.timing_problems(bad, rows))
+        good = "Initial Jobless Claims came in at 181K at 8:30, while ISM Services PMI is still pending at 10:00 AM."
+        self.assertEqual(brief.timing_problems(good, rows), [])
 
 
 class Cards(unittest.TestCase):

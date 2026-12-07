@@ -72,6 +72,11 @@ class Extract(unittest.TestCase):
         self.assertLessEqual(len(risk), 240)
         self.assertTrue(risk.endswith("."))
 
+    def test_risk_line_keeps_lowercase_risk_words(self):
+        html = ('<section><div class="sec-title">Bottom Line</div><p>Risk: AVGO and ADBE earnings Wednesday after close '
+                "could gap the AI/software complex. CPI Thursday. Event risk stacks up all week.</p></section>")
+        self.assertTrue(brief.pm_bottom_line(html)["risk"].endswith("Event risk stacks up all week."))
+
     def test_missing_sections_are_empty_not_errors(self):
         self.assertEqual(brief.gap_board("<p>nothing</p>"), [])
         self.assertEqual(brief.pm_earnings("<p>nothing</p>"), [])

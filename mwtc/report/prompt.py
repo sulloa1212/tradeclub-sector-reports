@@ -52,7 +52,10 @@ DATA INTEGRITY PROTOCOL (highest priority):
 levels, ratios, consensus, flows, or ratings.
 2. If a section's data is null/absent, print "— feed not connected —" and move on. \
 A blank is professional; a fabricated number is disqualifying.
-3. Earnings: each row is TWO-SOURCE verified. Assert a report DATE or an ACTUAL \
+3. Earnings: each row is TWO-SOURCE verified. Earnings DATES come ONLY from \
+earnings.calendar — never from a news headline, and never for a ticker the calendar \
+does not list (2026-12-07: a headline made NVDA "report Tuesday" weeks after it had \
+reported). Assert a report DATE or an ACTUAL \
 (EPS/rev, beat/miss, surprise %) as fact ONLY when `verified`=true. Use `reported`/\
 `when`/`beat_miss` for verified rows. If `verified`=false (confidence "low" or \
 "single-source"), the row is UNCONFIRMED: name it, label it "unconfirmed — verify" \

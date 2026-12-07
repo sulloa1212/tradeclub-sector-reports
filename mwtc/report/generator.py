@@ -1,6 +1,7 @@
 """Report generator: data packet -> Claude -> single-file HTML report."""
 from __future__ import annotations
 
+import datetime as dt
 import re
 import html as _html
 import json
@@ -9,7 +10,7 @@ from pathlib import Path
 from typing import Optional
 
 from .. import config
-from . import prompt, gauges
+from . import prompt, gauges, earnings_claims
 
 log = logging.getLogger("generator")
 
@@ -436,6 +437,11 @@ def _coverage_gaps(html: str, data: dict) -> list:
             elif pct >= 1 and "down" in ways:
                 gaps.append(f"{sym} trades {pct:+.1f}% pre-market — it is not gapping down; "
                             "describe the actual move")
+        # Earnings dates only from the calendar (NVDA 2026-12-07: "reports
+        # Tuesday" from a headline; it had reported Nov 17 per its SEC 8-K).
+        if data.get("report_date"):
+            gaps += earnings_claims.problems(html, (data.get("earnings") or {}).get("calendar") or [],
+                                             dt.date.fromisoformat(str(data["report_date"])[:10]))
     except Exception as e:  # noqa: BLE001 — the check must never kill a run
         log.warning("coverage check skipped: %s", e)
     return gaps
@@ -729,7 +735,7 @@ def generate(data_packet: dict, report_date: str, mode: Optional[str] = None) ->
         # Coverage check (2026-08-27 NVDA lesson): the packet SAYS what the
         # biggest overnight facts are — verify the report actually covers them
         # instead of trusting the prompt. One targeted retry, then fail-open.
-        gaps = _coverage_gaps(raw, {**data_packet, "mode": mode})
+        gaps = _coverage_gaps(raw, {**data_packet, "mode": mode, "report_date": report_date})
         if not gaps:
             break
         if attempt == 1:
@@ -740,6 +746,10 @@ def generate(data_packet: dict, report_date: str, mode: Optional[str] = None) ->
         else:
             log.warning("coverage gaps persist after retry (publishing anyway): %s", gaps)
     html = _inject_logos(_strip_fences(raw))
+    # A contradicted earnings date that survived the retry is shown, not hidden.
+    late = [x for x in gaps if "earnings calendar" in x]
+    if late:
+        html = earnings_claims.add_banner(html, late)
     # Inject the deterministic dial dashboard at the marker (never LLM-drawn).
     html = html.replace("<!--DASHBOARD-->", gauges.render_dashboard(data_packet, mode))
     # Inject the -100..+100 index bias dials in the Technical Analysis section.

@@ -267,8 +267,10 @@ def pm_bottom_line(html: str) -> dict:
             for kk, v in kv.items():
                 if kk.startswith(k):
                     return v
-            m = re.search(re.escape(k) + r"\s*:\s*(.*?)(?=\s(?:Best|Strongest|Weak|Weakest|Opportunity|Risk|Primary risk|"
-                          r"\d Key|Key levels|Level 1|\w+ takeaways)\b|$)", flat, re.I)
+            # The stop labels are case-sensitive: "Event risk stacks up" is prose,
+            # "Risk:" is the next label (2026-12-07 cut the line at "Event").
+            m = re.search(r"(?i:" + re.escape(k) + r")\s*:\s*(.*?)(?=\s(?:Best|Strongest|Weak|Weakest|Opportunity|Risk|"
+                          r"Primary risk|\d Key|Key levels|Level 1|\w+ takeaways)\b|$)", flat)
             if m:
                 return m.group(1).strip()
         return ""

@@ -115,6 +115,14 @@ jobs:
             echo "already_built=false" >> "$GITHUB_OUTPUT"; exit 0
           fi
           if [ -z "$LIST" ]; then echo "already_built=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          # A backup fired after midnight ET belongs to yesterday's slot. On
+          # 2026-12-08 the 3:30 PM backup fired at 12:43 AM, found no "Dec 8"
+          # Gap Scout and built one from overnight data — which would then have
+          # made the real 9:00 AM run skip as already built.
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ] && [ "$(TZ=America/New_York date +%-H)" -lt 8 ]; then
+            echo "Scheduled backup fired at $(TZ=America/New_York date +%H:%M) ET — it belongs to yesterday's slot; skipping."
+            echo "already_built=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
           # gap-risk runs twice a day (9:00 AM + 2:00 PM ET). A scheduled
           # (backup) run infers its window from the clock; late-fired backups
           # past 18:00 UTC count as pm.
@@ -128,6 +136,16 @@ jobs:
             s="$(echo "$s" | tr -d '[:space:]')"
             [ -z "$s" ] && continue
             if [ ! -f "site/$s/$TODAY.html" ]; then missing=1; continue; fi
+            # An edition stamped before 8:00 AM (an overnight stray) is not
+            # today's morning edition: the 9:00 AM run rebuilds over it.
+            if [ "$s" = "gap-risk" ] && [ "$WINDOW" != "pm" ]; then
+              STAMP=$(grep -m1 -oE '~[0-9]{1,2}:[0-9]{2} [AP]M ET' "site/$s/$TODAY.html" || true)
+              H=$(printf '%s' "$STAMP" | sed -nE 's/^~([0-9]{1,2}):[0-9]{2} AM ET$/\1/p')
+              if [ -n "$H" ] && { [ "$H" -lt 8 ] || [ "$H" -eq 12 ]; }; then
+                echo "gap-risk page for $TODAY is an overnight edition ($STAMP) — rebuilding."
+                missing=1; continue
+              fi
+            fi
             # PM window rebuilds over the AM edition. The page stamps its run
             # time in the header ("~9:02 AM ET"); the FIRST match is the header
             # — body text can legitimately say "~2:00 PM ET" (FOMC), so never

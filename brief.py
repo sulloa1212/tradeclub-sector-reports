@@ -102,8 +102,10 @@ def gap_board(html: str) -> list:
 
 
 # The code-built result line, as a paragraph ('<b>SYM</b> — EPS …') or as a
-# table cell ('SYM — EPS …', 2026-12-01) — the model chooses the layout.
-_EARN = re.compile(r"<b>([A-Z][A-Z.]{0,6})</b>\s*—\s*EPS(.*?)</p>|>\s*([A-Z][A-Z.]{0,6})\s*—\s*EPS([^<]*)<", re.S)
+# table cell or div ('SYM — EPS …', 2026-12-01) — the model chooses the layout,
+# and may bold parts of the line (2026-12-08), so read to the block's end.
+_EARN = re.compile(r"<b>([A-Z][A-Z.]{0,6})</b>\s*—\s*EPS(.*?)</p>"
+                   r"|>\s*([A-Z][A-Z.]{0,6})\s*—\s*EPS(.*?)</(?:td|div|li|p)>", re.S)
 
 
 def pm_earnings(html: str, limit: int = 3) -> list:
@@ -114,12 +116,18 @@ def pm_earnings(html: str, limit: int = 3) -> list:
     block = sec[i:] if i >= 0 else sec
     j = block.find("<h3", 10)
     block = block[:j] if j > 0 else block
+    found = [(m.group(1) or m.group(3), text(m.group(2) or m.group(4))) for m in _EARN.finditer(block)]
+    # Or split into columns — ticker | result | '−5.8% at 8:40 ET' (2026-12-02).
+    for tr in re.findall(r"<tr[^>]*>(.*?)</tr>", block, re.S):
+        cells = [text(c) for c in re.findall(r"<td[^>]*>(.*?)</td>", tr, re.S)]
+        if (len(cells) > 1 and re.fullmatch(r"[A-Z][A-Z.]{0,6}", cells[0]) and "EPS" in cells[1]
+                and cells[0] not in {s for s, _ in found}):
+            found.append((cells[0], " · ".join(cells[1:])))
     rows = []
-    for m in _EARN.finditer(block):
-        sym, line = m.group(1) or m.group(3), text(m.group(2) or m.group(4))
+    for sym, line in found:
         eps = re.search(r":\s*(BEAT|MISS|IN LINE)\s*([+\-−]?[\d.]+%)?", line)
-        rev = re.search(r"revenue.*?:\s*(BEAT|MISS|IN LINE)", line)
-        react = re.search(r"pre-market\s*([+\-−][\d.]+%)\s*at\s*([\d:]+\s*[AP]M ET)", line)
+        rev = re.search(r"(?:revenue|Rev)\b.*?:\s*(BEAT|MISS|IN LINE)", line)
+        react = re.search(r"(?:pre-market\s*)?([+\-−][\d.]+%)\s*at\s*([\d:]+\s*(?:[AP]M\s*)?ET)", line)
         pct = float(react.group(1).replace("−", "-").rstrip("%")) if react else None
         rows.append({"symbol": sym, "eps": f"EPS {eps.group(1).lower()} {eps.group(2) or ''}".strip() if eps else "",
                      "revenue": f"revenue {rev.group(1).lower()}" if rev else "",

@@ -59,6 +59,32 @@ class Extract(unittest.TestCase):
         self.assertEqual((rows[0]["eps"], rows[0]["revenue"], rows[0]["reaction"]), ("EPS beat +222.2%", "revenue beat", "−15.8%"))
         self.assertEqual(rows[1]["eps"], "EPS miss −8.8%")
 
+    def test_earnings_reaction_inside_bold_tag(self):
+        # 2026-12-08: Pre-Market bolded the reaction, and the box said "pre-market reaction not available".
+        html = """<section><div class="sec-title">Earnings Calendar</div><h3>Reported Since Last Close</h3>
+<div class="ern-row"><span class="ern-sym">TOL</span><span class="tag t-bear">MISS / MISS</span>
+<div class="ern-line">TOL — EPS (provider figure, may be adjusted) $4.11 vs est. $4.95: MISS -17.0% · revenue $3.6B vs est. $3.6B: BEAT +2.4% · <b class="neg">pre-market -7.1% at 8:40 AM ET</b></div>
+<div>Read: severe miss.</div></div>
+<div class="ern-row"><span class="ern-sym">ASO</span>
+<div class="ern-line">ASO — EPS (provider figure, may be adjusted) $1.29 vs est. $1.33: MISS -2.8% · revenue $1.4B vs est. $1.5B: MISS -0.9% · <b class="neg">pre-market -11.2% at 8:40 AM ET</b></div></div>
+<div class="ern-row"><span class="ern-sym">SUNB</span>
+<div class="ern-line">SUNB — EPS (provider figure, may be adjusted) $1.42 vs est. $1.30: BEAT +9.4% · revenue $3.3B vs est. $3.3B: BEAT +1.3% · <b class="pos">pre-market +3.8% at 8:40 AM ET</b></div></div>
+<h3>Upcoming Today</h3></section>"""
+        rows = brief.pm_earnings(html)
+        self.assertEqual([(r["symbol"], r["reaction"]) for r in rows], [("ASO", "-11.2%"), ("TOL", "-7.1%"), ("SUNB", "+3.8%")])
+        self.assertEqual((rows[1]["eps"], rows[1]["revenue"]), ("EPS miss -17.0%", "revenue beat"))
+
+    def test_earnings_split_into_columns(self):
+        # 2026-12-02: ticker, result and reaction each in their own cell.
+        html = """<section><div class="sec-title">Earnings Calendar</div><h3>Reported Since Last Close (Overnight Results)</h3><table>
+<tr><th>Ticker</th><th>Result</th><th>Pre-Mkt Reaction</th><th>Read</th></tr>
+<tr><td class="dt"><b>MRVL</b></td><td>EPS $1.11 vs est. $1.11: MISS −0.3% · Rev $3.2B vs est. $3.2B: MISS −2.0%</td><td><b class="neg">−5.8% at 8:40 ET</b></td><td>Negative catalyst</td></tr>
+<tr><td class="dt"><b>GTLB</b></td><td>EPS $0.24 vs est. $0.20: BEAT +17.9% · Rev $293.6M vs est. $288.0M: BEAT +1.9%</td><td><b class="pos">+25.9% at 8:40 ET</b></td><td>Constructive</td></tr>
+</table><h3>Upcoming Today</h3></section>"""
+        rows = brief.pm_earnings(html)
+        self.assertEqual([(r["symbol"], r["eps"], r["revenue"], r["reaction"]) for r in rows],
+                         [("GTLB", "EPS beat +17.9%", "revenue beat", "+25.9%"), ("MRVL", "EPS miss −0.3%", "revenue miss", "−5.8%")])
+
     def test_bottom_line_risk_stops_before_levels_and_takeaways(self):
         # 2026-12-01: 'Risk:' ran on through 'Key levels:' and '3 takeaways:'.
         html = ('<section><div class="sec-title">Bottom Line — Morning Playbook</div><p>Opportunity: spreads on MRVL. '

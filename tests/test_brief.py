@@ -191,6 +191,29 @@ class Calendar(unittest.TestCase):
         good = "Initial Jobless Claims came in at 181K at 8:30, while ISM Services PMI is still pending at 10:00 AM."
         self.assertEqual(brief.timing_problems(good, rows), [])
 
+    def test_feed_time_wins_over_a_utc_clock_on_the_page(self):
+        # 2026-12-09: Pre-Market printed FMP's UTC clocks as ET — Fed decision at 7:00 PM instead of 2:00 PM.
+        from datetime import datetime
+        from mwtc.sources.fmp import _to_et
+        page = """<section><div class="sec-title">Economic Calendar — Today</div><table>
+<tr><th>Time (ET)</th><th>Event</th><th>Consensus</th><th>Actual</th><th>Read</th></tr>
+<tr><td class="dt">3:00 PM</td><td><b>Existing Home Sales (Nov)</b></td><td>Est. 3.65M</td><td>Awaiting</td><td>x</td></tr>
+<tr><td class="dt">7:00 PM</td><td><b>⚑ Fed Interest Rate Decision</b></td><td>Est. 4.25%</td><td>Awaiting</td><td>x</td></tr>
+</table></section>"""
+        feed = [_to_et({"date": "2026-12-09 15:00:00", "event": "Existing Home Sales", "estimate": 3.65, "actual": None}),
+                _to_et({"date": "2026-12-09 19:00:00", "event": "Fed Interest Rate Decision", "estimate": 4.25, "actual": None})]
+        rows = brief.refresh_calendar(brief.pm_calendar(page)["today"], datetime(2026, 12, 9, 10, 5, tzinfo=brief.ET), feed)
+        self.assertEqual([(r["time"], r["status"]) for r in rows], [("10:00 AM", "released"), ("2:00 PM", "upcoming")])
+
+
+class FeedClock(unittest.TestCase):
+    def test_fmp_utc_stamps_become_new_york_time(self):
+        from mwtc.sources.fmp import _to_et
+        self.assertEqual(_to_et({"date": "2026-12-09 19:00:00"}), {"date": "2026-12-09", "time_et": "2:00 PM ET"})
+        self.assertEqual(_to_et({"date": "2026-07-29 18:00:00"})["time_et"], "2:00 PM ET")      # summer: UTC-4
+        self.assertEqual(_to_et({"date": "2026-12-10 01:30:00"}), {"date": "2026-12-09", "time_et": "8:30 PM ET"})
+        self.assertEqual(_to_et({"date": "soon"}), {"date": "soon"})
+
 
 class Cards(unittest.TestCase):
     def test_gap_card_shows_index_and_risk(self):

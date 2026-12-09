@@ -222,10 +222,16 @@ def _format_like(value, consensus: str, estimate) -> str:
 
 def refresh_calendar(rows: list, t: datetime, feed: list | None) -> list:
     """Mark each of today's rows released/upcoming at time `t`, and fill a
-    released row's blank actual from the feed when the feed has it."""
-    out, filled, missing = [], 0, 0
+    released row's blank actual from the feed when the feed has it. The feed's
+    New York time wins over the page's (2026-12-09: Pre-Market printed UTC
+    clocks as ET and put the 2 PM Fed decision at 7:00 PM)."""
+    out, filled, missing, retimed = [], 0, 0, 0
     for r in rows:
         r = dict(r, status="upcoming", source="pre-market" if r.get("actual") else "")
+        hit = _feed_match(r["event"], feed) if feed else None
+        clock = (hit or {}).get("time_et", "").replace(" ET", "")
+        if clock and clock != r["time"]:
+            r["time"], retimed = clock, retimed + 1
         try:
             at = datetime.strptime(r["time"].replace(" ", ""), "%I:%M%p").replace(
                 year=t.year, month=t.month, day=t.day, tzinfo=t.tzinfo)
@@ -241,8 +247,9 @@ def refresh_calendar(rows: list, t: datetime, feed: list | None) -> list:
             missing += 1
         filled += r["source"] == "feed"
         out.append(r)
-    log.info("calendar refresh: %d released rows filled from the feed, %d released rows still without a number%s",
-             filled, missing, "" if feed is not None else " (feed unavailable)")
+    log.info("calendar refresh: %d times corrected from the feed, %d released rows filled from the feed, "
+             "%d released rows still without a number%s",
+             retimed, filled, missing, "" if feed is not None else " (feed unavailable)")
     return out
 
 

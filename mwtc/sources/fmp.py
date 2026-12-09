@@ -18,6 +18,7 @@ import logging
 import datetime as dt
 from pathlib import Path
 from typing import Any, Optional
+from zoneinfo import ZoneInfo
 
 import requests
 
@@ -121,7 +122,21 @@ def economic_calendar(days: int = 7) -> Optional[list]:
     if not isinstance(rows, list):
         return None
     us = [r for r in rows if str(r.get("country", "")).upper() in ("US", "USA")]
-    return us or rows
+    return [_to_et(r) for r in (us or rows)]
+
+
+_ET = ZoneInfo("America/New_York")
+
+
+def _to_et(row: dict) -> dict:
+    """FMP stamps events in UTC ('2026-12-09 19:00:00' is the 2 PM ET Fed
+    decision). Hand on New York time only — on 2026-12-09 the model printed the
+    UTC clock as ET and put the Fed at 7:00 PM."""
+    try:
+        t = dt.datetime.strptime(str(row.get("date"))[:16], "%Y-%m-%d %H:%M").replace(tzinfo=dt.timezone.utc).astimezone(_ET)
+    except ValueError:
+        return row
+    return {**row, "date": t.strftime("%Y-%m-%d"), "time_et": t.strftime("%-I:%M %p ET")}
 
 
 def insider_trading(limit: int = 50) -> Optional[list]:

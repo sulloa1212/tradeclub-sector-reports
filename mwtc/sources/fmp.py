@@ -15,6 +15,7 @@ Everything fails safe to None.
 from __future__ import annotations
 
 import logging
+import re
 import datetime as dt
 from pathlib import Path
 from typing import Any, Optional
@@ -122,7 +123,15 @@ def economic_calendar(days: int = 7) -> Optional[list]:
     if not isinstance(rows, list):
         return None
     us = [r for r in rows if str(r.get("country", "")).upper() in ("US", "USA")]
-    return [_to_et(r) for r in (us or rows)]
+    return [_current_chair(_to_et(r)) for r in (us or rows)]
+
+
+def _current_chair(row: dict) -> dict:
+    """FMP still titles the press conference 'Fed Chair Powell …' (2026-12-09)."""
+    event = str(row.get("event") or "")
+    for old in config.FORMER_FED_CHAIRS:
+        event = re.sub(rf"\b{old}\b", config.FED_CHAIR.split()[-1], event)
+    return {**row, "event": event} if row.get("event") else row
 
 
 _ET = ZoneInfo("America/New_York")

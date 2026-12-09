@@ -124,6 +124,11 @@ OPTIONS_IV_UNIVERSE = [
 # Names we pull per-contract top-strike (highest volume & OI) detail for.
 OPTIONS_TOP_STRIKE_TICKERS = ["AAPL", "NVDA", "TSLA", "MU", "AMD", "META", "SPY", "QQQ"]
 
+# The sitting Fed Chair. The model's own memory and FMP's event names still say
+# Powell (2026-12-09) — update this when the chair changes.
+FED_CHAIR = "Kevin Warsh"
+FORMER_FED_CHAIRS = ("Powell",)
+
 # Keywords used to surface Fed-relevant headlines from the news feed.
 FED_KEYWORDS = ["fed", "fomc", "powell", "warsh", "rate", "inflation", "pce",
                 "cpi", "treasury yield", "dot plot", "hawkish", "dovish"]

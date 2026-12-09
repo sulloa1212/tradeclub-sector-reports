@@ -356,6 +356,12 @@ def _direction_calls(page: str, syms) -> dict:
     return calls
 
 
+def former_chairs(html: str) -> list:
+    """Former Fed Chairs the visible text names (log only — no paid rewrite)."""
+    text = re.sub(r"<(script|style)\b.*?</\1>|<[^>]+>", " ", html, flags=re.S)
+    return [n for n in config.FORMER_FED_CHAIRS if re.search(rf"\b{n}\b", text)]
+
+
 def _coverage_gaps(html: str, data: dict) -> list:
     """Deterministic must-cover check against the packet: the top overnight
     earnings result must appear early in the report, and every large pre-market
@@ -750,6 +756,8 @@ def generate(data_packet: dict, report_date: str, mode: Optional[str] = None) ->
     late = [x for x in gaps if "earnings calendar" in x]
     if late:
         html = earnings_claims.add_banner(html, late)
+    for name in former_chairs(html):
+        log.warning("report names %s — the Fed Chair is %s; check before it spreads", name, config.FED_CHAIR)
     # Inject the deterministic dial dashboard at the marker (never LLM-drawn).
     html = html.replace("<!--DASHBOARD-->", gauges.render_dashboard(data_packet, mode))
     # Inject the -100..+100 index bias dials in the Technical Analysis section.

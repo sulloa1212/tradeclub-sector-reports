@@ -3,1162 +3,904 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Mean-Reversion Watchlist — Trade Club AI · December 9, 2026</title>
+<title>Mean-Reversion Watchlist — Trade Club AI · December 10, 2026</title>
 <link rel="stylesheet" href="/assets/report.css">
 <style>
-  /* Report-specific only — no overrides of shared prose/palette */
+  /* Report-specific only — no base-prose overrides */
   .honesty {
     font-size: 0.82rem;
-    color: var(--muted, #8a8fa8);
-    margin-top: 0.6rem;
+    color: var(--mut);
+    margin-top: 0.5rem;
     font-style: italic;
   }
   .trap-flag {
-    display: inline-block;
-    background: var(--bear, #e05260);
-    color: #fff;
-    font-size: 0.7rem;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    padding: 1px 6px;
-    border-radius: 4px;
-    margin-left: 4px;
-    vertical-align: middle;
+    font-size: 0.78rem;
+    color: var(--bear);
+    font-style: italic;
   }
-  .k1-flag {
-    display: inline-block;
-    background: var(--warn, #e09a30);
-    color: #fff;
-    font-size: 0.68rem;
-    font-weight: 600;
-    padding: 1px 5px;
-    border-radius: 4px;
-    margin-left: 3px;
-    vertical-align: middle;
-  }
-  .proxy-flag {
-    display: inline-block;
-    background: var(--chip, #2e3348);
-    color: var(--muted, #8a8fa8);
-    font-size: 0.68rem;
-    font-weight: 600;
-    padding: 1px 5px;
-    border-radius: 4px;
-    margin-left: 3px;
-    vertical-align: middle;
-  }
-  .earnings-warn {
-    color: var(--warn, #e09a30);
-    font-weight: 600;
+  .ok-flag {
+    font-size: 0.78rem;
+    color: var(--bull);
   }
   .section-eyebrow {
     font-size: 0.72rem;
     letter-spacing: 0.1em;
     text-transform: uppercase;
-    color: var(--muted, #8a8fa8);
+    color: var(--mut);
     margin-bottom: 0.25rem;
   }
-  .composite-bar {
-    display: flex;
-    gap: 4px;
-    align-items: center;
-    justify-content: center;
-  }
-  .dot {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
+  .pill-sm {
     display: inline-block;
-  }
-  .dot-on { background: var(--acc, #4a7cf7); }
-  .dot-off { background: var(--chip, #2e3348); }
-  .read-box { margin-bottom: 1.2rem; }
-  .tbl-wrap table td, .tbl-wrap table th { font-size: 0.82rem; }
-  .tbl-wrap table th { white-space: nowrap; }
-  .struct-row { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
-  .struct-pill {
-    background: var(--chip, #2e3348);
-    color: var(--ink, #d4d8ef);
     font-size: 0.72rem;
-    padding: 2px 8px;
+    padding: 1px 7px;
     border-radius: 20px;
-    white-space: nowrap;
+    background: var(--chip);
+    color: var(--ink);
+    margin-left: 4px;
+    vertical-align: middle;
   }
-  .vol-callout {
-    border-left: 4px solid var(--acc, #4a7cf7);
-    background: var(--panel2, #1a1e2e);
-    border-radius: 6px;
-    padding: 1rem 1.2rem;
-    margin: 0.8rem 0;
+  .earnings-warn {
+    color: var(--warn);
+    font-weight: 600;
+    font-size: 0.8rem;
   }
-  .calm-callout {
-    border-left: 4px solid var(--bull, #3fba74);
-    background: var(--panel2, #1a1e2e);
-    border-radius: 6px;
-    padding: 1rem 1.2rem;
-    margin: 0.8rem 0;
+  .struct-label {
+    font-size: 0.78rem;
+    color: var(--acc);
   }
-  .legend-row { display: flex; gap: 1rem; flex-wrap: wrap; margin-top: 0.5rem; }
-  .legend-item { flex: 1 1 220px; background: var(--panel2, #1a1e2e); border-radius: 6px; padding: 0.8rem 1rem; }
-  .legend-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 0.3rem; }
-  .guard-block { background: var(--panel2, #1a1e2e); border-radius: 6px; padding: 0.9rem 1.1rem; margin: 0.5rem 0; }
-  .guard-title { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--warn, #e09a30); font-weight: 600; margin-bottom: 0.3rem; }
-  /* Dial approximation using CSS — report-specific */
-  .dial-wrap { display: flex; flex-direction: column; align-items: center; gap: 0.3rem; }
-  .dial-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+  .legend-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem 1.5rem;
+  }
+  .legend-grid .leg-item {
+    border-left: 3px solid var(--accent);
+    padding-left: 0.6rem;
+  }
+  .leg-item b { color: var(--ink); }
+  .leg-item p { margin: 0.15rem 0 0; color: var(--mut); font-size: 0.82rem; }
+  @media (max-width: 600px) { .legend-grid { grid-template-columns: 1fr; } }
+  .vol-banner {
+    border: 2px solid var(--muted);
+    border-radius: 8px;
+    padding: 1rem 1.25rem;
+    background: var(--panel2);
+  }
+  .vol-banner.calm { border-color: var(--bull); }
+  .ruin-filter {
+    border-left: 4px solid var(--bear);
+    padding-left: 0.75rem;
+    margin: 0.5rem 0;
+  }
+  .ok-filter {
+    border-left: 4px solid var(--bull);
+    padding-left: 0.75rem;
+    margin: 0.5rem 0;
+  }
+  .note-row td { font-size: 0.78rem; color: var(--mut); font-style: italic; }
 </style>
 <style id="prose-tone">.wrap p,.wrap li{color:var(--mut,#9fb0c3)}.wrap p b,.wrap li b,.wrap p strong,.wrap li strong{font-weight:600}.wrap p b:not([class]),.wrap li b:not([class]),.wrap p strong:not([class]),.wrap li strong:not([class]){color:var(--ink,#e8edf4)}</style>
 <style id="tc-datebar">.tc-datebar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:10px 0 10px;padding:10px 15px;background:#141a24;border:1px solid #26303f;border-left:4px solid #4ea1ff;border-radius:0 8px 8px 0;line-height:1.25}.tc-datebar .tc-db-date{font-size:19px;font-weight:800;color:#fff;letter-spacing:.01em}.tc-datebar .tc-db-time{font-size:15px;font-weight:700;color:#e8edf4;white-space:nowrap}.tc-datebar svg{width:17px;height:17px;vertical-align:-3px;margin-right:7px;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.tc-datebar .tc-db-date svg{stroke:#4ea1ff}.tc-datebar .tc-db-time svg{stroke:#9fb0c3;width:15px;height:15px;margin-right:5px}.tc-datebar .tc-db-run{font-size:11px;font-weight:800;letter-spacing:.06em;padding:4px 10px;border-radius:999px;background:rgba(78,161,255,.14);color:#4ea1ff;border:1px solid rgba(78,161,255,.45);white-space:nowrap}@media(max-width:640px){.tc-datebar{gap:6px 12px;padding:9px 12px}.tc-datebar .tc-db-date{font-size:17px}.header{flex-direction:column;align-items:flex-start}.head-text{padding-right:54px}}</style>
 </head>
-<body><style>.tc-prev{position:fixed;left:18px;bottom:74px;z-index:99999;font:800 14px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}.tc-prev>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:999px;background:#141a24;border:1.5px solid #4ea1ff;color:#cfe6ff;box-shadow:0 6px 20px rgba(78,161,255,.28)}.tc-prev>summary::-webkit-details-marker{display:none}.tc-prev>summary:hover{background:#1b2740;color:#fff}.tc-prev[open]>summary{background:#4ea1ff;border-color:#4ea1ff;color:#08131f}.tc-prev ul{position:absolute;left:0;bottom:calc(100% + 8px);margin:0;padding:6px;list-style:none;background:#141a24;border:1px solid #26303f;border-radius:10px;min-width:230px;max-height:50vh;overflow:auto;box-shadow:0 12px 32px rgba(0,0,0,.6)}.tc-prev li a{display:block;padding:8px 12px;border-radius:7px;color:#e8edf4;text-decoration:none;font-variant-numeric:tabular-nums;font-weight:600}.tc-prev li a:hover{background:#1b2740;color:#fff}@media print{.tc-prev{display:none}}</style><details class="tc-prev"><summary>&#128336;&nbsp;Previous reports</summary><ul><li><a href="/mean-reversion/2026-12-08.html">2026-12-08</a></li><li><a href="/mean-reversion/2026-12-07.html">2026-12-07</a></li><li><a href="/mean-reversion/2026-12-04.html">2026-12-04</a></li><li><a href="/mean-reversion/2026-12-03.html">2026-12-03</a></li></ul></details><style>.tc-sched{position:fixed;right:18px;bottom:74px;z-index:99999;display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;background:#10151f;border:1px solid #26303f;color:#9fb0c3;font:700 12px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;pointer-events:none}@media print{.tc-sched{display:none}}</style><div class="tc-sched">&#128197;&nbsp;New report weekdays &middot; 8:50am ET</div><style>.tc-gate{position:fixed;inset:0;z-index:100000;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(4,7,12,.82);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}.tc-gate-card{max-width:540px;width:100%;background:#141a24;border:1px solid #26303f;border-top:4px solid #4ea1ff;border-radius:14px;padding:26px 26px 22px;box-shadow:0 24px 70px rgba(0,0,0,.6);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}.tc-gate-eyebrow{color:#4ea1ff;font-weight:800;letter-spacing:.08em;text-transform:uppercase;font-size:11px;margin-bottom:8px}.tc-gate-card h2{color:#e8edf4;font-size:21px;margin:0 0 12px;line-height:1.3}.tc-gate-card p{color:#9fb0c3;font-size:13.5px;line-height:1.65;margin:0 0 12px}.tc-gate-card p b{color:#e8edf4}.tc-gate-card a{color:#4ea1ff;text-decoration:underline}.tc-gate-btn{display:block;width:100%;margin-top:6px;padding:13px 20px;border-radius:999px;border:none;background:#4ea1ff;color:#08131f;cursor:pointer;font:800 15px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;transition:transform .12s,box-shadow .12s}.tc-gate-btn:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(78,161,255,.45)}.tc-gate-note{color:#6b7787;font-size:11px;text-align:center;margin-top:10px}@media print{.tc-gate{display:none!important}}</style><div class="tc-gate" id="tcGate" role="dialog" aria-modal="true" aria-labelledby="tcGateTitle"><div class="tc-gate-card"><div class="tc-gate-eyebrow">Trade Club AI &middot; Member Notice</div><h2 id="tcGateTitle">Before you continue</h2><p>These reports are <b>educational tools only &mdash; not investment advice</b> &mdash; and they are generated with the assistance of AI, which can make mistakes. Always verify every price, level and date with your broker before acting.</p><p>By continuing, you acknowledge the <b>full disclaimer</b> shown at the bottom of every report and agree to our <a href="https://www.mwtradecoach.com/terms-and-conditions" target="_blank" rel="noopener">Terms &amp; Conditions</a> and <a href="https://www.mwtradecoach.com/privacy-policy" target="_blank" rel="noopener">Privacy Policy</a>.</p><button type="button" class="tc-gate-btn" id="tcGateBtn">I Understand &amp; Agree &mdash; Enter</button><div class="tc-gate-note">You&rsquo;ll be asked once per day on this device. Nothing is sent anywhere.</div></div></div><script>(function(){var KEY="tcai_terms_accepted_v2";var g=document.getElementById("tcGate");if(!g)return;var ok=false;try{ok=localStorage.getItem(KEY)===new Date().toDateString();}catch(e){ok=true;}if(ok){g.remove();return;}g.style.display="flex";document.documentElement.style.overflow="hidden";document.getElementById("tcGateBtn").addEventListener("click",function(){try{localStorage.setItem(KEY,new Date().toDateString());}catch(e){}g.remove();document.documentElement.style.overflow="";});})();</script><style>.tc-dash-btn{position:fixed;right:18px;bottom:18px;z-index:99999;display:inline-flex;align-items:center;gap:8px;padding:12px 20px;border-radius:999px;background:#10151f;border:1px solid #4ea1ff;color:#4ea1ff;font:800 14px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;text-decoration:none;box-shadow:0 6px 22px rgba(0,0,0,.45);transition:transform .12s,box-shadow .12s,background .12s,color .12s}.tc-dash-btn:hover{background:#4ea1ff;color:#08131f;transform:translateY(-2px);box-shadow:0 10px 28px rgba(78,161,255,.5)}@media print{.tc-dash-btn{display:none}}</style><a class="tc-dash-btn" href="https://www.mwtradecoach.com/products/mwtc-trade-club-ai" aria-label="Trade Club AI dashboard">&#8617;&nbsp;TC Dashboard</a><style>.tc-hub-btn{position:fixed;left:18px;bottom:18px;z-index:99999;display:inline-flex;align-items:center;gap:8px;padding:12px 20px;border-radius:999px;background:#4ea1ff;border:1px solid #7abaff;color:#08131f;font:800 14px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;text-decoration:none;box-shadow:0 6px 22px rgba(78,161,255,.45);transition:transform .12s,box-shadow .12s}.tc-hub-btn:hover{transform:translateY(-2px);box-shadow:0 10px 28px rgba(78,161,255,.6)}@media print{.tc-hub-btn{display:none}}</style><a class="tc-hub-btn" href="/" aria-label="All Trade Club AI reports">&#8962;&nbsp;All Reports</a>
+<body><style>.tc-prev{position:fixed;left:18px;bottom:74px;z-index:99999;font:800 14px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}.tc-prev>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:999px;background:#141a24;border:1.5px solid #4ea1ff;color:#cfe6ff;box-shadow:0 6px 20px rgba(78,161,255,.28)}.tc-prev>summary::-webkit-details-marker{display:none}.tc-prev>summary:hover{background:#1b2740;color:#fff}.tc-prev[open]>summary{background:#4ea1ff;border-color:#4ea1ff;color:#08131f}.tc-prev ul{position:absolute;left:0;bottom:calc(100% + 8px);margin:0;padding:6px;list-style:none;background:#141a24;border:1px solid #26303f;border-radius:10px;min-width:230px;max-height:50vh;overflow:auto;box-shadow:0 12px 32px rgba(0,0,0,.6)}.tc-prev li a{display:block;padding:8px 12px;border-radius:7px;color:#e8edf4;text-decoration:none;font-variant-numeric:tabular-nums;font-weight:600}.tc-prev li a:hover{background:#1b2740;color:#fff}@media print{.tc-prev{display:none}}</style><details class="tc-prev"><summary>&#128336;&nbsp;Previous reports</summary><ul><li><a href="/mean-reversion/2026-12-09.html">2026-12-09</a></li><li><a href="/mean-reversion/2026-12-08.html">2026-12-08</a></li><li><a href="/mean-reversion/2026-12-07.html">2026-12-07</a></li><li><a href="/mean-reversion/2026-12-04.html">2026-12-04</a></li></ul></details><style>.tc-sched{position:fixed;right:18px;bottom:74px;z-index:99999;display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;background:#10151f;border:1px solid #26303f;color:#9fb0c3;font:700 12px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;pointer-events:none}@media print{.tc-sched{display:none}}</style><div class="tc-sched">&#128197;&nbsp;New report weekdays &middot; 8:50am ET</div><style>.tc-gate{position:fixed;inset:0;z-index:100000;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(4,7,12,.82);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}.tc-gate-card{max-width:540px;width:100%;background:#141a24;border:1px solid #26303f;border-top:4px solid #4ea1ff;border-radius:14px;padding:26px 26px 22px;box-shadow:0 24px 70px rgba(0,0,0,.6);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}.tc-gate-eyebrow{color:#4ea1ff;font-weight:800;letter-spacing:.08em;text-transform:uppercase;font-size:11px;margin-bottom:8px}.tc-gate-card h2{color:#e8edf4;font-size:21px;margin:0 0 12px;line-height:1.3}.tc-gate-card p{color:#9fb0c3;font-size:13.5px;line-height:1.65;margin:0 0 12px}.tc-gate-card p b{color:#e8edf4}.tc-gate-card a{color:#4ea1ff;text-decoration:underline}.tc-gate-btn{display:block;width:100%;margin-top:6px;padding:13px 20px;border-radius:999px;border:none;background:#4ea1ff;color:#08131f;cursor:pointer;font:800 15px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;transition:transform .12s,box-shadow .12s}.tc-gate-btn:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(78,161,255,.45)}.tc-gate-note{color:#6b7787;font-size:11px;text-align:center;margin-top:10px}@media print{.tc-gate{display:none!important}}</style><div class="tc-gate" id="tcGate" role="dialog" aria-modal="true" aria-labelledby="tcGateTitle"><div class="tc-gate-card"><div class="tc-gate-eyebrow">Trade Club AI &middot; Member Notice</div><h2 id="tcGateTitle">Before you continue</h2><p>These reports are <b>educational tools only &mdash; not investment advice</b> &mdash; and they are generated with the assistance of AI, which can make mistakes. Always verify every price, level and date with your broker before acting.</p><p>By continuing, you acknowledge the <b>full disclaimer</b> shown at the bottom of every report and agree to our <a href="https://www.mwtradecoach.com/terms-and-conditions" target="_blank" rel="noopener">Terms &amp; Conditions</a> and <a href="https://www.mwtradecoach.com/privacy-policy" target="_blank" rel="noopener">Privacy Policy</a>.</p><button type="button" class="tc-gate-btn" id="tcGateBtn">I Understand &amp; Agree &mdash; Enter</button><div class="tc-gate-note">You&rsquo;ll be asked once per day on this device. Nothing is sent anywhere.</div></div></div><script>(function(){var KEY="tcai_terms_accepted_v2";var g=document.getElementById("tcGate");if(!g)return;var ok=false;try{ok=localStorage.getItem(KEY)===new Date().toDateString();}catch(e){ok=true;}if(ok){g.remove();return;}g.style.display="flex";document.documentElement.style.overflow="hidden";document.getElementById("tcGateBtn").addEventListener("click",function(){try{localStorage.setItem(KEY,new Date().toDateString());}catch(e){}g.remove();document.documentElement.style.overflow="";});})();</script><style>.tc-dash-btn{position:fixed;right:18px;bottom:18px;z-index:99999;display:inline-flex;align-items:center;gap:8px;padding:12px 20px;border-radius:999px;background:#10151f;border:1px solid #4ea1ff;color:#4ea1ff;font:800 14px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;text-decoration:none;box-shadow:0 6px 22px rgba(0,0,0,.45);transition:transform .12s,box-shadow .12s,background .12s,color .12s}.tc-dash-btn:hover{background:#4ea1ff;color:#08131f;transform:translateY(-2px);box-shadow:0 10px 28px rgba(78,161,255,.5)}@media print{.tc-dash-btn{display:none}}</style><a class="tc-dash-btn" href="https://www.mwtradecoach.com/products/mwtc-trade-club-ai" aria-label="Trade Club AI dashboard">&#8617;&nbsp;TC Dashboard</a><style>.tc-hub-btn{position:fixed;left:18px;bottom:18px;z-index:99999;display:inline-flex;align-items:center;gap:8px;padding:12px 20px;border-radius:999px;background:#4ea1ff;border:1px solid #7abaff;color:#08131f;font:800 14px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;text-decoration:none;box-shadow:0 6px 22px rgba(78,161,255,.45);transition:transform .12s,box-shadow .12s}.tc-hub-btn:hover{transform:translateY(-2px);box-shadow:0 10px 28px rgba(78,161,255,.6)}@media print{.tc-hub-btn{display:none}}</style><a class="tc-hub-btn" href="/" aria-label="All Trade Club AI reports">&#8962;&nbsp;All Reports</a>
 <div class="wrap">
 
-<!-- ═══════════════════════════════════════════
-     HEADER (static — scrolls away)
-════════════════════════════════════════════ -->
+<!-- ═══════════════════════════════════════════════════════════
+     HEADER
+══════════════════════════════════════════════════════════════ -->
 <header class="top">
   <div class="header">
     <img class="brand-tc" src="/assets/tradeclub-ai.png" alt="Trade Club AI">
     <div class="head-text">
       <div class="eyebrow">TRADE CLUB AI &middot; MEAN-REVERSION SCAN</div>
-      <h1>Mean-Reversion Watchlist <span class="tag t-bull">NET OVERSOLD</span></h1><div class="tc-datebar"><span class="tc-db-date"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg>Wednesday, December 9, 2026</span><span class="tc-db-time"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>9:03 AM ET</span><span class="tc-db-run">PRE-MARKET RUN</span></div>
-      <div class="sub">Statistically-stretched assets with credible reversion theses — pre-market edition</div>
-      <div class="stamp"><span class="warn-badge">&#9888; Fed decision today &amp; snapshot — verify before acting</span>
+      <h1>Mean-Reversion Watchlist <span class="tag t-neut">MIXED TILT</span></h1><div class="tc-datebar"><span class="tc-db-date"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg>Thursday, December 10, 2026</span><span class="tc-db-time"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>9:05 AM ET</span><span class="tc-db-run">PRE-MARKET RUN</span></div>
+      <div class="sub">Statistically-stretched assets with credible reversion theses — both directions active</div>
+      <div class="stamp"><span class="warn-badge">&#9888; snapshot — verify before acting</span>
       </div>
     </div>
     <img class="brand-mw" src="/assets/mw.png" alt="Michael Wade Trade Coaching">
   </div>
 </header>
 
-<!-- ═══════════════════════════════════════════
-     SECTION NAV (single-row sticky)
-════════════════════════════════════════════ -->
+<!-- ═══════════════════════════════════════════════════════════
+     NAV
+══════════════════════════════════════════════════════════════ -->
 <nav class="jump">
   <a href="#context">Market Context</a>
-  <a href="#oversold">Oversold → Upside</a>
-  <a href="#overbought">Overbought → Downside</a>
-  <a href="#macro">Macro Unwinds</a>
+  <a href="#oversold">Oversold → Up</a>
+  <a href="#overbought">Overbought → Down</a>
+  <a href="#macro">Macro / Event</a>
   <a href="#cross-asset">Cross-Asset ETFs</a>
   <a href="#vol">Vol Callout</a>
-  <a href="#structures">Structures Legend</a>
+  <a href="#structures">Options Legend</a>
   <a href="#guardrails">Guardrails</a>
 </nav>
 
-<!-- ═══════════════════════════════════════════
+<!-- ═══════════════════════════════════════════════════════════
      SECTION 1 — MARKET CONTEXT
-════════════════════════════════════════════ -->
-<div class="section-eyebrow" style="margin:1.6rem 0 0.2rem 0.1rem;">TODAY'S BACKDROP</div>
-<h2 id="context"><span class="num">1</span>Market Context</h2>
+══════════════════════════════════════════════════════════════ -->
+<section>
+  <div class="section-eyebrow">Section 1</div>
+  <h2 id="context"><span class="num">1</span>Market Context — What Is Driving Extremes Today</h2>
 
-<div class="read-box panel acc">
-  <strong>What's driving extremes today:</strong> Two forces are pulling the market in opposite directions this pre-open.
-  First, <b>tech is under heavy selling pressure</b> — Nvidia has tumbled ~16% since December 1,
-  the full Magnificent Seven is down, and QQQ futures fell 0.8% overnight as traders await both Nvidia's
-  earnings filing and the Federal Reserve's rate decision.
-  Second, <b>the FOMC is widely expected to hike 25 bps today</b> (taking the target range to 4.00%–4.25%),
-  but Fed Chair Warsh may sound less hawkish than the dot plot implies — leaving rate-sensitive names in
-  an uncomfortable limbo.
-  Post-earnings, <b class="neg">LULU is down ~8–9% pre-market</b> after cutting its full-year revenue
-  outlook and reporting a 13% comparable-sales decline.
-  Bitcoin has endured a 24.7% November crash on a "quantum security scare" and persistent ETF outflows —
-  IBIT hit an RSI of ~18, its most extreme since the fund launched.
-  Regional banks have been in a steady slide for weeks on higher-for-longer rate anxiety.
-  Gold is well below its 50-day SMA as the Fed's rate cycle compresses the yellow metal's appeal.
-  Result: the scan is <b class="pos">net-oversold</b> — more credible upside-reversion candidates than downside ones today,
-  but the FOMC print tonight is a wildcard that can flip any setup instantly.
-</div>
+  <div class="read-box">
+    <p>Three overlapping catalysts are creating most of today's stretched readings — and they all trace back to the same 24 hours.</p>
+    <p><b>① Fed hiked 25 bp last night</b> (rates now 4.00–4.25%) and Chair Warsh's dot plot signalled two more hikes in 2027, dismissing any near-term pivot. The initial reaction sent equities down ~1.4% and the dollar to 105.20; both partially reversed by the close, leaving the S&amp;P 500 essentially flat near 7,258. This morning futures are slipping again: <b class="bear-c">S&amp;P –0.5%, Nasdaq –0.9%, Dow –0.7%</b>.</p>
+    <p><b>② November CPI prints today</b> (Thursday, Dec 10) — a direct test of inflation persistence right after the hike. The market is not building large option premium behind the number, but a hot print could re-ignite rate anxiety.</p>
+    <p><b>③ Nscale AI data-centre pause</b> — Nvidia-backed Nscale halted a large West Virginia data-centre project due to a financing delay. Combined with Nvidia's delayed 10-Q flagging SEC/DOJ/Commerce investigations, tech/AI sentiment is fragile. Chip stocks including Micron and Intel are falling pre-market.</p>
+    <p><b>④ Quantum-encryption scare</b> — An NSA advisory urging faster post-quantum cryptography adoption triggered massive Bitcoin/crypto selling (IBIT –14% last week, $1.8 B in Bitcoin ETF outflows). Crypto equities like Strategy (MSTR) remain deeply oversold.</p>
+    <p><b>⑤ Gold whipsawing</b> — Gold spiked to ~$3,854 after the Fed, then fell back below $3,800 this morning as the stronger dollar reasserted. GLD's RSI is in deeply oversold territory on a 1-month view after a ~12% drop from the January 2026 all-time high of $5,608/oz.</p>
+  </div>
 
-<div class="honesty">
-  ⚠ All RSI, price, and moving-average figures are model-generated snapshots from screener data as of Dec 7–9 pre-market.
-  Treat every figure as a starting point — verify against your own brokerage before acting.
-</div>
+  <p class="honesty">&#9432; All RSI figures, prices, and technical readings below are model-generated snapshots from screener sources. Verify every figure against your own brokerage or charting platform before acting — screeners can lag real-time by minutes to hours.</p>
+</section>
 
-<div class="grid" style="margin-top:1rem;">
-  <div class="stat"><div class="k">S&amp;P 500 Futures</div><div class="v warn-c">−0.4%</div></div>
-  <div class="stat"><div class="k">Nasdaq 100 Futures</div><div class="v bear-c">−0.8%</div></div>
-  <div class="stat"><div class="k">VIX (Dec 8 close)</div><div class="v warn-c">~21.5</div></div>
-  <div class="stat"><div class="k">10-yr Treasury Yield</div><div class="v warn-c">~5.00%</div></div>
-  <div class="stat"><div class="k">Oil (WTI approx.)</div><div class="v mut">~$82/bbl</div></div>
-  <div class="stat"><div class="k">FOMC Decision</div><div class="v warn-c">Today ~2 PM ET</div></div>
-  <div class="stat"><div class="k">AVGO / ADBE Earnings</div><div class="v warn-c">Today AH</div></div>
-  <div class="stat"><div class="k">LULU Pre-mkt</div><div class="v bear-c">~$88 (−8.6%)</div></div>
-</div>
-
-
-<!-- ═══════════════════════════════════════════
+<!-- ═══════════════════════════════════════════════════════════
      SECTION 2 — OVERSOLD → UPSIDE REVERSION
-════════════════════════════════════════════ -->
-<div class="section-eyebrow" style="margin:2rem 0 0.2rem 0.1rem;">TABLE 1 OF 4</div>
-<h2 id="oversold"><span class="num">2</span>Oversold → Potential Upside Reversion</h2>
+══════════════════════════════════════════════════════════════ -->
+<section>
+  <div class="section-eyebrow">Section 2</div>
+  <h2 id="oversold"><span class="num">2</span>Oversold → Potential Upside Reversion</h2>
 
-<p>These are names that have been beaten down hard and show stretch on <em>multiple</em> measures — not just RSI alone —
-and where the selling looks like sentiment/positioning excess rather than a permanent break in the business.
-Each is a <em>watch candidate</em>, not a buy signal; always confirm the data and check for news before acting.</p>
+  <p>These names have been sold down so hard, so fast, that they look statistically stretched to the downside — the question is whether the selling is overdone or justified. Each has cleared the reversion-vs-ruin filter below.</p>
 
-<div class="panel warn" style="margin-bottom:0.9rem;">
-  <strong>FOMC landmine:</strong> Any rate-sensitive name below (banks, gold, tech) can gap sharply on tonight's Fed
-  decision (expected ~2 PM ET). Elevated IV ahead of that event can be useful for premium sellers, but
-  it also means the implied move is wider than normal. Know this risk before entering.
-</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Rank</th>
+          <th>Ticker</th>
+          <th>Name</th>
+          <th class="r">Price*</th>
+          <th class="r">RSI (14)</th>
+          <th class="r">% from 50-day</th>
+          <th class="r">% from 200-day</th>
+          <th>Why It Moved</th>
+          <th>Reference Mean</th>
+          <th>IV Note</th>
+          <th>Earnings / Event</th>
+          <th>Defined-Risk Structure (educational)</th>
+        </tr>
+      </thead>
+      <tbody>
 
-<div class="tbl-wrap">
-<table>
-<thead>
-<tr>
-  <th>#</th>
-  <th>Ticker</th>
-  <th>Name</th>
-  <th class="r">Price (est.)</th>
-  <th class="r">RSI(14)</th>
-  <th class="r">vs 50-day</th>
-  <th class="r">vs 200-day</th>
-  <th>Composite<br><small>measures hit</small></th>
-  <th>Why it moved</th>
-  <th>Reference mean</th>
-  <th>IV note</th>
-  <th>Earnings / event</th>
-  <th>Educational structure</th>
-</tr>
-</thead>
-<tbody>
+        <!-- NOW -->
+        <tr>
+          <td>1</td>
+          <td><b>NOW</b></td>
+          <td>ServiceNow</td>
+          <td class="r"><b class="bear-c">~$84</b></td>
+          <td class="r"><b class="bear-c">~29</b></td>
+          <td class="r"><b class="bear-c">–31%</b></td>
+          <td class="r"><b class="bear-c">–25%</b></td>
+          <td>Weak contracted-revenue guidance in Oct-29 earnings; Salesforce's soft Q3 guide revived enterprise-software fears; KeyBanc downgrade to $80 target; Pomerantz legal probe. Consensus still "Moderate Buy" at ~$152.</td>
+          <td>50-day SMA (~$121)</td>
+          <td>IV elevated — favours premium selling</td>
+          <td><span class="earnings-warn">verify — no confirmed date</span></td>
+          <td><span class="struct-label">Put credit spread or bull call spread (define max risk)</span></td>
+        </tr>
+        <tr class="note-row">
+          <td colspan="12">⚠ Reversion-vs-ruin check: AI-disruption fear is structural, but company still growing revenue 22% YoY. Treat as a sentiment/positioning extreme, not ruin — but watch for further analyst cuts. 50-day ~$121 is a distant mean; near-term target is prior support at $100–105.</td>
+        </tr>
 
-<!-- ── 1. NVDA ── -->
-<tr>
-  <td>1</td>
-  <td><b>NVDA</b></td>
-  <td>Nvidia</td>
-  <td class="r">~$130</td>
-  <td class="r"><b class="neg">~24</b></td>
-  <td class="r bear-c">−30%+ from Oct high</td>
-  <td class="r bear-c">well below</td>
-  <td>
-    <div class="composite-bar">
-      <span class="dot dot-on" title="RSI &lt;30"></span>
-      <span class="dot dot-on" title="%B below band"></span>
-      <span class="dot dot-on" title="Z-score extreme"></span>
-      <span class="dot dot-on" title="6 consecutive down days"></span>
-      <span class="dot dot-on" title="39%+ from 52w high"></span>
-    </div>
-    <small class="mut">5 / 5</small>
-  </td>
-  <td>Valuation compression from 5% Treasury yields; rising in-house chip adoption by cloud customers; tighter export controls; SEC scrutiny of AI-compute credits; CEO still awaited. Worst Mag-7 performer in 2026 (−31% YTD).</td>
-  <td>50-day SMA (est. ~$160+); prior Oct-high zone ~$239</td>
-  <td>IV elevated on event risk (earnings filing imminent). Elevated IV <span class="pos">favors premium selling structures.</span></td>
-  <td>Earnings filing due imminently — <span class="earnings-warn">⚠ verify exact date</span></td>
-  <td>
-    <div class="struct-row">
-      <span class="struct-pill">Cash-secured put (lower strike)</span>
-      <span class="struct-pill">Bull put spread</span>
-      <span class="struct-pill">Bull call spread (if IV eases)</span>
-    </div>
-    <small class="mut">Defined-risk only. High-IV environment = premium selling preferred.</small>
-  </td>
-</tr>
+        <!-- WSM -->
+        <tr>
+          <td>2</td>
+          <td><b>WSM</b></td>
+          <td>Williams-Sonoma</td>
+          <td class="r"><b class="bear-c">~$189</b></td>
+          <td class="r"><b class="bear-c">~27</b></td>
+          <td class="r"><b class="bear-c">–28%</b></td>
+          <td class="r"><b class="bear-c">–12%</b></td>
+          <td>Down ~30% from Nov 4 all-time high of $270; broad retail-sector rotation and hawkish Fed rate fear. No structural impairment; multiple analysts maintain Buy with targets $255–$280.</td>
+          <td>50-day SMA (est. ~$240)</td>
+          <td>IV elevated — favours premium selling</td>
+          <td><span class="earnings-warn">verify — no confirmed date</span></td>
+          <td><span class="struct-label">Cash-secured put below support, or bull call spread</span></td>
+        </tr>
+        <tr class="note-row">
+          <td colspan="12">⚠ Reversion check: WSM hit an RSI of 16 briefly — an extreme reading. 52-week low is $165; this is NOT near ruin territory. Fundamental business is intact. Reversion candidate with multi-week time frame.</td>
+        </tr>
 
-<!-- ── 2. WSM ── -->
-<tr>
-  <td>2</td>
-  <td><b>WSM</b></td>
-  <td>Williams-Sonoma</td>
-  <td class="r">~$188</td>
-  <td class="r"><b class="neg">26</b></td>
-  <td class="r bear-c">~−21% from 50-day ($237)</td>
-  <td class="r bear-c">~−13% from 200-day ($217)</td>
-  <td>
-    <div class="composite-bar">
-      <span class="dot dot-on"></span>
-      <span class="dot dot-on"></span>
-      <span class="dot dot-on"></span>
-      <span class="dot dot-on"></span>
-      <span class="dot dot-off"></span>
-    </div>
-    <small class="mut">4 / 5</small>
-  </td>
-  <td>Weak demand, housing slowdown, and an earnings miss drove a ~26% 1-month slide. Consumer-spending fears intensified by high rates. Insider sales are heavy — a caution flag (see counter-evidence below).</td>
-  <td>50-day SMA ~$237; analyst consensus target ~$255</td>
-  <td>Implied vol elevated on the recent sharp move. <span class="pos">Favors premium selling.</span></td>
-  <td>No binary in next 30 days (verify)</td>
-  <td>
-    <div class="struct-row">
-      <span class="struct-pill">Bull put spread</span>
-      <span class="struct-pill">Cash-secured put</span>
-    </div>
-    <small class="mut">Counter-evidence: heavy CEO-led insider selling (~$50M this quarter) — not a clean setup; size accordingly.</small>
-  </td>
-</tr>
+        <!-- COF -->
+        <tr>
+          <td>3</td>
+          <td><b>COF</b></td>
+          <td>Capital One Financial</td>
+          <td class="r"><b class="bear-c">~$174</b></td>
+          <td class="r"><b class="bear-c">~27</b></td>
+          <td class="r"><b class="bear-c">–14%</b></td>
+          <td class="r"><b class="bear-c">–25%</b></td>
+          <td>Financial sector under pressure from higher-for-longer rate fear and credit-quality concerns; down ~25% over one year from prior highs.</td>
+          <td>50-day SMA (est. ~$202)</td>
+          <td>IV elevated — favours premium selling</td>
+          <td><span class="earnings-warn">verify — no confirmed date</span></td>
+          <td><span class="struct-label">Put credit spread below key support; or bull call spread</span></td>
+        </tr>
+        <tr class="note-row">
+          <td colspan="12">⚠ Reversion check: Higher-for-longer rates are a structural headwind for consumer-credit lenders. This is a partial structural risk, not pure positioning excess. Size conservatively.</td>
+        </tr>
 
-<!-- ── 3. NOW ── -->
-<tr>
-  <td>3</td>
-  <td><b>NOW</b></td>
-  <td>ServiceNow</td>
-  <td class="r">~$84–86</td>
-  <td class="r"><b class="neg">25</b></td>
-  <td class="r bear-c">~−29% from 50-day ($119)</td>
-  <td class="r bear-c">far below</td>
-  <td>
-    <div class="composite-bar">
-      <span class="dot dot-on"></span>
-      <span class="dot dot-on"></span>
-      <span class="dot dot-on"></span>
-      <span class="dot dot-on"></span>
-      <span class="dot dot-off"></span>
-    </div>
-    <small class="mut">4 / 5</small>
-  </td>
-  <td>Down ~50% over 1 year and ~24% in a month — a punishing re-rating driven by enterprise-software spending fatigue and multiple compression in a 5% rate environment. Earnings missed earlier; fear of further slowdown.</td>
-  <td>50-day SMA ~$119; 20-day resistance ~$103</td>
-  <td>IV elevated on extended downtrend. <span class="pos">Favors defined-risk premium selling at strikes well below current price.</span></td>
-  <td>No binary in next ~30 days (verify)</td>
-  <td>
-    <div class="struct-row">
-      <span class="struct-pill">Bull put spread (OTM strikes)</span>
-      <span class="struct-pill">Cash-secured put</span>
-    </div>
-    <small class="mut">Caution: 50% 1-year decline. Watch for stabilization before entering; a bounce toward $95–100 is the near-term reversion thesis.</small>
-  </td>
-</tr>
+        <!-- IBIT -->
+        <tr>
+          <td>4</td>
+          <td><b>IBIT</b></td>
+          <td>iShares Bitcoin Trust ETF</td>
+          <td class="r"><b class="bear-c">est. ~$36</b></td>
+          <td class="r"><b class="bear-c">~24</b></td>
+          <td class="r"><b class="bear-c">below all MAs</b></td>
+          <td class="r"><b class="bear-c">below 200d</b></td>
+          <td>NSA post-quantum cryptography advisory triggered panic selling; Bitcoin fell from ~$55K to ~$41K, IBIT plunged ~14% in one day. $1.8B in Bitcoin ETF outflows last week. NSA itself notes no current quantum computer can break Bitcoin.</td>
+          <td>Pre-shock level (~$46–48)</td>
+          <td>IV extreme — cautious on naked premium selling; prefer defined-risk</td>
+          <td>N/A (ETF) — quantum headlines ongoing</td>
+          <td><span class="struct-label">Defined-risk bull call spread only; DO NOT sell naked puts on crypto ETFs</span></td>
+        </tr>
+        <tr class="note-row">
+          <td colspan="12">⚠ Reversion check: Quantum fear is likely premature (no demonstrated threat today) — a classic panic-and-unwind setup. HOWEVER, crypto has no floor from fundamentals; the structural risk is real long-term. This is high-beta and event-driven — small size only. Verify all prices before acting.</td>
+        </tr>
 
-<!-- ── 4. HWC ── -->
-<tr>
-  <td>4</td>
-  <td><b>HWC</b></td>
-  <td>Hancock Whitney</td>
-  <td class="r">~$57</td>
-  <td class="r"><b class="neg">20</b></td>
-  <td class="r bear-c">~−23% 1-month</td>
-  <td class="r bear-c">below 200-day</td>
-  <td>
-    <div class="composite-bar">
-      <span class="dot dot-on"></span>
-      <span class="dot dot-on"></span>
-      <span class="dot dot-on"></span>
-      <span class="dot dot-off"></span>
-      <span class="dot dot-off"></span>
-    </div>
-    <small class="mut">3 / 5</small>
-  </td>
-  <td>Regional banks sector-wide sell-off on "higher-for-longer" rate anxiety compressing net interest margins. No stock-specific crisis; solid $35B balance sheet. RSI &lt;22 for several consecutive days (extreme).</td>
-  <td>50-day SMA ~$75 (pre-slide); prior trading range ~$65–70</td>
-  <td>IV elevated on sector volatility. <span class="pos">Favors premium selling structures below current price.</span></td>
-  <td>No earnings in next 30 days (verify — next report ~Jan 2027)</td>
-  <td>
-    <div class="struct-row">
-      <span class="struct-pill">Bull put spread</span>
-      <span class="struct-pill">Cash-secured put</span>
-    </div>
-    <small class="mut">Rate-sensitive: Fed decision tonight is a direct catalyst. Wait for the print before sizing.</small>
-  </td>
-</tr>
+        <!-- MSTR -->
+        <tr>
+          <td>5</td>
+          <td><b>MSTR</b></td>
+          <td>Strategy (MicroStrategy)</td>
+          <td class="r"><b class="bear-c">~$64</b></td>
+          <td class="r"><b class="bear-c">~26</b></td>
+          <td class="r"><b class="bear-c">–49%</b></td>
+          <td class="r"><b class="bear-c">–64%</b></td>
+          <td>Leveraged Bitcoin proxy; down ~65% year-over-year as crypto selloff compounded by quantum fears and AI-encryption concerns. CEO Saylor publicly argues Bitcoin remains secure.</td>
+          <td>50-day SMA (highly fluid with BTC)</td>
+          <td>IV extreme — spreads only</td>
+          <td><span class="earnings-warn">verify — no confirmed date</span></td>
+          <td><span class="struct-label">Bull call spread only; leverage amplifies losses — very small size</span></td>
+        </tr>
+        <tr class="note-row">
+          <td colspan="12">⚠ Reversion check: MSTR is a leveraged Bitcoin bet — if BTC continues lower, MSTR can go much lower. This is a speculative mean-reversion play, not a value setup. Highest risk on this table.</td>
+        </tr>
 
-<!-- ── 5. CUBI ── -->
-<tr>
-  <td>5</td>
-  <td><b>CUBI</b></td>
-  <td>Customers Bancorp</td>
-  <td class="r">~$72</td>
-  <td class="r"><b class="neg">27</b></td>
-  <td class="r bear-c">~−18% 1-month</td>
-  <td class="r bear-c">below 200-day</td>
-  <td>
-    <div class="composite-bar">
-      <span class="dot dot-on"></span>
-      <span class="dot dot-on"></span>
-      <span class="dot dot-on"></span>
-      <span class="dot dot-off"></span>
-      <span class="dot dot-off"></span>
-    </div>
-    <small class="mut">3 / 5</small>
-  </td>
-  <td>Same higher-for-longer sector pressure as HWC. Customers Bancorp is a PA-based commercial/small-biz bank with no reported credit blowup — selling appears sector-driven, not idiosyncratic.</td>
-  <td>Prior range ~$85–95; 50-day SMA estimate ~$88</td>
-  <td>IV elevated. <span class="pos">Defined-risk premium selling preferred.</span></td>
-  <td>No earnings in next 30 days (verify)</td>
-  <td>
-    <div class="struct-row">
-      <span class="struct-pill">Bull put spread</span>
-    </div>
-    <small class="mut">Fed rate hike tonight directly affects regional bank earnings power — FOMC-sensitive position.</small>
-  </td>
-</tr>
+        <!-- NTNX -->
+        <tr>
+          <td>6</td>
+          <td><b>NTNX</b></td>
+          <td>Nutanix</td>
+          <td class="r"><b class="bear-c">~$46</b></td>
+          <td class="r"><b class="bear-c">~26</b></td>
+          <td class="r"><b class="bear-c">–22%</b></td>
+          <td class="r"><b class="bear-c">–2%</b></td>
+          <td>Enterprise cloud/software sector rotation lower; AI-disruption fears hitting software broadly. Down ~32% in one month. RSI persistent at 25–26 for over a week.</td>
+          <td>50-day SMA (est. ~$59)</td>
+          <td>IV elevated</td>
+          <td><span class="earnings-warn">verify — no confirmed date</span></td>
+          <td><span class="struct-label">Bull call spread or put credit spread with cushion below $44</span></td>
+        </tr>
+        <tr class="note-row">
+          <td colspan="12">⚠ Reversion check: AI disruption fear is sector-wide, not NTNX-specific. Business remains intact. Stretched on 3+ measures (RSI &lt;30, %B below band, –22% from 50-day).</td>
+        </tr>
 
-<!-- ── 6. MCY ── -->
-<tr>
-  <td>6</td>
-  <td><b>MCY</b></td>
-  <td>Mercury General</td>
-  <td class="r">~$79</td>
-  <td class="r"><b class="neg">25</b></td>
-  <td class="r bear-c">~−18% 1-month</td>
-  <td class="r bear-c">below 200-day</td>
-  <td>
-    <div class="composite-bar">
-      <span class="dot dot-on"></span>
-      <span class="dot dot-on"></span>
-      <span class="dot dot-on"></span>
-      <span class="dot dot-off"></span>
-      <span class="dot dot-off"></span>
-    </div>
-    <small class="mut">3 / 5</small>
-  </td>
-  <td>California auto/property insurer under pressure from wildfire risk fears, rising reinsurance costs, and rate-environment headwinds. The 1-year slide is substantial (−13%); reversion thesis rests on a valuation floor near $78–80.</td>
-  <td>50-day SMA ~$95–98; prior Dec-4 close used as reference support</td>
-  <td>IV elevated (insurance sector volatility). <span class="pos">Favors defined-risk premium selling.</span></td>
-  <td>No earnings in next 30 days (verify)</td>
-  <td>
-    <div class="struct-row">
-      <span class="struct-pill">Bull put spread</span>
-      <span class="struct-pill">Cash-secured put</span>
-    </div>
-    <small class="mut">Wildfire season risk is a real structural headwind — not a pure-reversion setup. Size conservatively.</small>
-  </td>
-</tr>
+        <!-- ROST -->
+        <tr>
+          <td>7</td>
+          <td><b>ROST</b></td>
+          <td>Ross Stores</td>
+          <td class="r"><b class="bear-c">~$195</b></td>
+          <td class="r"><b class="bear-c">~30</b></td>
+          <td class="r"><b class="bear-c">–16%</b></td>
+          <td class="r"><b class="bear-c">–8%</b></td>
+          <td>Retail sector pressure plus consumer staples rotation; rising rate fears weighing on discretionary retail. No structural issue identified — discount retail is typically resilient in rate cycles.</td>
+          <td>50-day SMA (est. ~$232)</td>
+          <td>IV moderately elevated</td>
+          <td><span class="earnings-warn">verify — no confirmed date</span></td>
+          <td><span class="struct-label">Put credit spread below $185 support; or bull call spread</span></td>
+        </tr>
+        <tr class="note-row">
+          <td colspan="12">⚠ Reversion check: Borderline oversold (RSI ~30); stretched on fewer measures than names above. Use as a watchlist monitor — wait for RSI to dip further or a candlestick reversal signal before acting.</td>
+        </tr>
 
-<!-- ── 7. IBIT ── -->
-<tr>
-  <td>7</td>
-  <td><b>IBIT</b></td>
-  <td>iShares Bitcoin Trust</td>
-  <td class="r">~$27</td>
-  <td class="r"><b class="neg">~18–24</b></td>
-  <td class="r bear-c">far below all MAs</td>
-  <td class="r bear-c">−35%+ from 50-day</td>
-  <td>
-    <div class="composite-bar">
-      <span class="dot dot-on"></span>
-      <span class="dot dot-on"></span>
-      <span class="dot dot-on"></span>
-      <span class="dot dot-on"></span>
-      <span class="dot dot-on"></span>
-    </div>
-    <small class="mut">5 / 5 — extreme</small>
-  </td>
-  <td>Bitcoin crashed ~25% in November on quantum-security scare (NSA encryption warnings), persistent ETF outflows, and hawkish Fed. BTC Fear &amp; Greed near "extreme fear." Leverage flush largely complete — $1.38B→$282M liquidations.</td>
-  <td>20-day MA ~$39 (key reclaim level); 52-week low ~$26.05</td>
-  <td>IV extremely high (crypto). <span class="pos">Defined-risk structures only; oversized risk per unit.</span></td>
-  <td>No traditional earnings. Fed decision tonight is a crypto catalyst. Stochastic oversold 18 days straight.</td>
-  <td>
-    <div class="struct-row">
-      <span class="struct-pill">Bull call spread (low-dollar cost)</span>
-      <span class="struct-pill">Bull put spread (OTM)</span>
-    </div>
-    <small class="mut bear-c">⚠ Crypto = high-beta financial instrument, NOT a stable mean. This is a tactical bounce watch only. No IV-based short-vol in crypto without expert-level risk management.</small>
-  </td>
-</tr>
+        <!-- EC -->
+        <tr>
+          <td>8</td>
+          <td><b>EC</b></td>
+          <td>Ecopetrol S.A.</td>
+          <td class="r"><b class="bear-c">~$12.60</b></td>
+          <td class="r"><b class="bear-c">~29</b></td>
+          <td class="r"><b class="bear-c">–19%</b></td>
+          <td class="r"><b class="bear-c">+27%</b></td>
+          <td>Colombian state oil company; EM energy exposure plus hawkish Fed strengthening USD is a double headwind. Oil near $90 provides some fundamental support.</td>
+          <td>50-day SMA (est. ~$15.50)</td>
+          <td>IV elevated — EM/energy combo</td>
+          <td><span class="earnings-warn">verify — no confirmed date</span></td>
+          <td><span class="struct-label">Bull call spread only; EM/currency risk limits premium-selling suitability</span></td>
+        </tr>
+        <tr class="note-row">
+          <td colspan="12">⚠ Reversion check: Colombian political risk and EM currency exposure are persistent headwinds — this is NOT a clean domestic-only setup. Verify options liquidity on EC chains before acting.</td>
+        </tr>
 
-<!-- ── 8. GLD ── -->
-<tr>
-  <td>8</td>
-  <td><b>GLD</b></td>
-  <td>SPDR Gold Shares</td>
-  <td class="r">~$335</td>
-  <td class="r"><b class="neg">~23–36</b></td>
-  <td class="r bear-c">~−9% from 50-day ($365)</td>
-  <td class="r bear-c">~−17% from 200-day ($401)</td>
-  <td>
-    <div class="composite-bar">
-      <span class="dot dot-on"></span>
-      <span class="dot dot-on"></span>
-      <span class="dot dot-on"></span>
-      <span class="dot dot-on"></span>
-      <span class="dot dot-off"></span>
-    </div>
-    <small class="mut">4 / 5</small>
-  </td>
-  <td>Gold down ~18% in 3 months as 5% Treasury yields suppress the non-yielding metal's appeal and Fed keeps hiking. December 2026 YTD return: approximately −0.9%. Multiple oscillators at oversold/sell signals simultaneously.</td>
-  <td>50-day SMA ~$365; 200-day SMA ~$401</td>
-  <td>IV elevated (ATR high per screener). <span class="pos">Favors defined-risk premium selling below current price.</span></td>
-  <td>Fed decision tonight is a direct gold catalyst — hawkish surprise = further gold pressure; dovish surprise = gold bounce trigger.</td>
-  <td>
-    <div class="struct-row">
-      <span class="struct-pill">Bull put spread (OTM)</span>
-      <span class="struct-pill">Bull call spread (post-Fed)</span>
-    </div>
-    <small class="mut">Wait for tonight's Fed language before entering — the catalyst is tonight, not before it.</small>
-  </td>
-</tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="honesty">* All prices are pre-market estimates from screener/news sources as of ~8:59 AM ET Dec 10, 2026. Verify before trading. RSI readings from multiple screener sources; individual sources may differ slightly.</p>
+</section>
 
-<!-- ── 9. TLT ── -->
-<tr>
-  <td>9</td>
-  <td><b>TLT</b></td>
-  <td>iShares 20+ Yr Treasury</td>
-  <td class="r">~$80–81</td>
-  <td class="r"><b class="neg">~34</b></td>
-  <td class="r bear-c">~−5% from 200-day</td>
-  <td class="r bear-c">below 200-day</td>
-  <td>
-    <div class="composite-bar">
-      <span class="dot dot-on"></span>
-      <span class="dot dot-on"></span>
-      <span class="dot dot-on"></span>
-      <span class="dot dot-off"></span>
-      <span class="dot dot-off"></span>
-    </div>
-    <small class="mut">3 / 5</small>
-  </td>
-  <td>10-year yield near 5.0%; Fed rate-hike cycle compresses long-bond prices. TLT has lost ~4.3% YTD and ~4.5% in 3 months. The reversion thesis: if the Fed signals slowing hikes, long bonds recover.</td>
-  <td>Prior highs ~$82–84 zone; December futures support ~$80.25 range</td>
-  <td>IV moderate (10-day vol 17.7%). <span class="pos">Moderate — buying structures viable if conviction on Fed pivot.</span></td>
-  <td>Fed tonight = direct binary. CPI Thursday Dec 10 is a follow-on binary. <span class="earnings-warn">⚠ Two catalysts within 24 hours.</span></td>
-  <td>
-    <div class="struct-row">
-      <span class="struct-pill">Bull call spread (post-Fed)</span>
-      <span class="struct-pill">Bull put spread (OTM)</span>
-    </div>
-    <small class="mut">Deep options on TLT are liquid (Tier A). Do NOT enter pre-FOMC — wait for the print.</small>
-  </td>
-</tr>
-
-</tbody>
-</table>
-</div>
-
-<div class="panel" style="margin-top:0.8rem;">
-  <span class="mut"><strong>Reversion-vs-ruin verdict:</strong></span>
-  <span class="mut"> NVDA and NOW carry structural uncertainty (regulatory risk, earnings multiples collapsing) — treat as speculative bounces only. WSM carries heavy insider selling — a caution flag. IBIT is a crypto instrument with no stable price mean; this is a tactical bounce read on extreme fear, not classic mean reversion. The cleanest sentiment-excess setups are HWC and CUBI (sector-driven, sound balance sheets).</span>
-</div>
-
-
-<!-- ═══════════════════════════════════════════
+<!-- ═══════════════════════════════════════════════════════════
      SECTION 3 — OVERBOUGHT → DOWNSIDE REVERSION
-════════════════════════════════════════════ -->
-<div class="section-eyebrow" style="margin:2rem 0 0.2rem 0.1rem;">TABLE 2 OF 4</div>
-<h2 id="overbought"><span class="num">3</span>Overbought → Potential Downside Reversion</h2>
+══════════════════════════════════════════════════════════════ -->
+<section>
+  <div class="section-eyebrow">Section 3</div>
+  <h2 id="overbought"><span class="num">3</span>Overbought → Potential Downside Reversion</h2>
 
-<p>These names have been bid up hard — RSI above 70, often above 80 — and may give back some gains as momentum fades.
-A high RSI doesn't mean "short immediately" — strong fundamentals can keep overbought stocks overbought for weeks —
-but stretched readings combined with extended distance from moving averages raise the probability of a pullback.</p>
+  <p>These names have run up so far, so fast, that they are statistically stretched to the upside — the question is whether momentum can continue or whether a pullback toward the mean is likely. Each entry has a reversion thesis, not just a high RSI.</p>
 
-<div class="tbl-wrap">
-<table>
-<thead>
-<tr>
-  <th>#</th>
-  <th>Ticker</th>
-  <th>Name</th>
-  <th class="r">Price (est.)</th>
-  <th class="r">RSI(14)</th>
-  <th class="r">vs 50-day SMA</th>
-  <th>Composite<br><small>measures hit</small></th>
-  <th>Why it moved up</th>
-  <th>Reversion target</th>
-  <th>IV note</th>
-  <th>Earnings / event</th>
-  <th>Educational structure</th>
-</tr>
-</thead>
-<tbody>
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Rank</th>
+          <th>Ticker</th>
+          <th>Name</th>
+          <th class="r">Price*</th>
+          <th class="r">RSI (14)</th>
+          <th class="r">% from 50-day</th>
+          <th class="r">% from 200-day</th>
+          <th>Why It Moved</th>
+          <th>Reference Mean</th>
+          <th>IV Note</th>
+          <th>Earnings / Event</th>
+          <th>Defined-Risk Structure (educational)</th>
+        </tr>
+      </thead>
+      <tbody>
 
-<!-- ── 1. BAH ── -->
-<tr>
-  <td>1</td>
-  <td><b>BAH</b></td>
-  <td>Booz Allen Hamilton</td>
-  <td class="r">~$109</td>
-  <td class="r"><b class="pos">84.7</b></td>
-  <td class="r bull-c">+21–25% above 50-day</td>
-  <td>
-    <div class="composite-bar">
-      <span class="dot dot-on"></span>
-      <span class="dot dot-on"></span>
-      <span class="dot dot-on"></span>
-      <span class="dot dot-on"></span>
-      <span class="dot dot-off"></span>
-    </div>
-    <small class="mut">4 / 5</small>
-  </td>
-  <td>Defense/government-IT sentiment rotated into BAH as mega-cap tech sold off. +22% in just 5 days. Beat Q2 earnings Oct 23 and re-rated. RSI 84.7 is extreme; stock is near its 52-week high (~$109).</td>
-  <td>50-day SMA ~$87–90 zone; 20-day ~$95</td>
-  <td>IV elevated on rapid price move. <span class="warn-c">Favors premium selling structures (call credit spread).</span></td>
-  <td>No earnings in next 30 days (verify — last reported Oct 23)</td>
-  <td>
-    <div class="struct-row">
-      <span class="struct-pill">Call credit spread (above $110)</span>
-      <span class="struct-pill">Bear put spread</span>
-    </div>
-    <small class="mut">The reversion thesis here is a simple digestion of a 22% 5-day move — not a bearish structural call. Keep premium-selling defined-risk.</small>
-  </td>
-</tr>
+        <!-- INSM -->
+        <tr>
+          <td>1</td>
+          <td><b>INSM</b></td>
+          <td>Insmed Inc.</td>
+          <td class="r"><b class="pos">~$170</b></td>
+          <td class="r"><b class="pos">~82</b></td>
+          <td class="r"><b class="pos">+139%</b></td>
+          <td class="r"><b class="pos">+138%</b></td>
+          <td>RSI has been 82–93 for over two weeks; driven by pharma pipeline excitement and acquisition spotlight. +48% in one month, –12% in one year — still a volatile base. Persistent multi-day RSI extreme is unusual.</td>
+          <td>50-day SMA (est. ~$71)</td>
+          <td>IV very high — favours premium selling</td>
+          <td><span class="earnings-warn">verify — no confirmed date</span></td>
+          <td><span class="struct-label">Call credit spread (sell OTM call, buy further OTM call); bear put spread</span></td>
+        </tr>
+        <tr class="note-row">
+          <td colspan="12">⚠ Reversion check: Pharma can sustain overbought RSIs during genuine pipeline catalysts — this is NOT a falling-knife flip side. Confirm no pending trial readout or acquisition announcement before trading. The 50-day SMA is very far away (~$71); a reversion trade needs a tighter target, e.g. $145–150. Use very defined risk.</td>
+        </tr>
 
-<!-- ── 2. INSM ── -->
-<tr>
-  <td>2</td>
-  <td><b>INSM</b></td>
-  <td>Insmed</td>
-  <td class="r">~$171</td>
-  <td class="r"><b class="pos">84–91</b></td>
-  <td class="r bull-c">+140% above 50-day</td>
-  <td>
-    <div class="composite-bar">
-      <span class="dot dot-on"></span>
-      <span class="dot dot-on"></span>
-      <span class="dot dot-on"></span>
-      <span class="dot dot-on"></span>
-      <span class="dot dot-on"></span>
-    </div>
-    <small class="mut">5 / 5 — extreme</small>
-  </td>
-  <td>Brinsupri (FDA-approved for non-cystic fibrosis bronchiectasis) has been a runaway commercial success, lifting INSM ~57% in 1 month. RSI has remained above 80 for the entire first week of December. At +140% above the 50-day, the stock is statistically stretched on every measure.</td>
-  <td>50-day SMA (much lower — est. ~$70); prior $100 level as near-term reversion anchor</td>
-  <td>IV very elevated on biotech mover. <span class="warn-c">Premium selling structures preferred; spreads control cost.</span></td>
-  <td>Arikayce PDUFA date in pipeline — confirm timing before trading. <span class="earnings-warn">⚠ Binary event risk; date unconfirmed — verify.</span></td>
-  <td>
-    <div class="struct-row">
-      <span class="struct-pill">Call credit spread (OTM)</span>
-      <span class="struct-pill">Bear put spread</span>
-    </div>
-    <small class="mut">Caution: biotech with strong growth drivers can stay overbought for months post-approval. The reversion here is a pullback, not a short thesis on the company.</small>
-  </td>
-</tr>
+        <!-- BAH -->
+        <tr>
+          <td>2</td>
+          <td><b>BAH</b></td>
+          <td>Booz Allen Hamilton</td>
+          <td class="r"><b class="pos">~$108</b></td>
+          <td class="r"><b class="pos">~79</b></td>
+          <td class="r"><b class="pos">+26%</b></td>
+          <td class="r"><b class="pos">+18%</b></td>
+          <td>Morgan Stanley initiated Overweight (Dec 8); TD Cowen raised target to $120; stock up 20%+ in 5 days. Near 52-week high. Heavy C-suite insider selling noted in prior months. DOGE headwinds may return.</td>
+          <td>50-day SMA (est. ~$86)</td>
+          <td>IV elevated — favours premium selling</td>
+          <td><span class="earnings-warn">verify — no confirmed date</span></td>
+          <td><span class="struct-label">Call credit spread; or bear put spread with limited risk</span></td>
+        </tr>
+        <tr class="note-row">
+          <td colspan="12">⚠ Reversion check: Analyst upgrades can sustain a move — the stock has real improving fundamentals. The bear case is insider selling + DOGE risk revival. Treat as a "trim and fade" candidate, not a conviction short. Verify options open interest before trading.</td>
+        </tr>
 
-<!-- ── 3. SentinelOne (S) ── -->
-<tr>
-  <td>3</td>
-  <td><b>S</b></td>
-  <td>SentinelOne</td>
-  <td class="r"><span class="notconn">&mdash; feed not connected &mdash;</span></td>
-  <td class="r"><b class="pos">80.2</b></td>
-  <td class="r bull-c">extended</td>
-  <td>
-    <div class="composite-bar">
-      <span class="dot dot-on"></span>
-      <span class="dot dot-on"></span>
-      <span class="dot dot-on"></span>
-      <span class="dot dot-off"></span>
-      <span class="dot dot-off"></span>
-    </div>
-    <small class="mut">3 / 5</small>
-  </td>
-  <td>Cybersecurity sector benefiting from rotation out of hyper-growth tech and into perceived "necessity" spending names. RSI hit 80.2 on the Dec 9 screener — multi-day overbought signal.</td>
-  <td>Prior trading range / 20-day SMA (verify price)</td>
-  <td>IV elevated in cybersecurity. <span class="warn-c">Favors call credit spreads.</span></td>
-  <td>No earnings binary in next ~30 days (verify)</td>
-  <td>
-    <div class="struct-row">
-      <span class="struct-pill">Call credit spread</span>
-    </div>
-    <small class="mut">Verify current price — screener confirmed RSI only. Confirm before acting.</small>
-  </td>
-</tr>
+        <!-- DIS -->
+        <tr>
+          <td>3</td>
+          <td><b>DIS</b></td>
+          <td>Walt Disney</td>
+          <td class="r"><b class="pos">~$133</b></td>
+          <td class="r"><b class="pos">~75</b></td>
+          <td class="r"><b class="pos">+13%</b></td>
+          <td class="r"><b class="pos">+24%</b></td>
+          <td>RSI has been above 70 for 5+ sessions in a row — persistent overbought condition. Streaming momentum and theme-park strength cited. Up 23% year-over-year.</td>
+          <td>50-day SMA (est. ~$118)</td>
+          <td>IV moderate — slightly favours buying</td>
+          <td><span class="earnings-warn">verify — no confirmed date</span></td>
+          <td><span class="struct-label">Bear put spread; or call credit spread if IV rises</span></td>
+        </tr>
+        <tr class="note-row">
+          <td colspan="12">⚠ Reversion check: DIS has been overbought on a weekly RSI basis — that is a momentum signal, not necessarily an immediate reversal. Confirm no near-term earnings binary before trading options. The reversion thesis here is mean-reversion to ~$118–120 over 4–8 weeks.</td>
+        </tr>
 
-<!-- ── 4. MSI ── -->
-<tr>
-  <td>4</td>
-  <td><b>MSI</b></td>
-  <td>Motorola Solutions</td>
-  <td class="r"><span class="notconn">&mdash; feed not connected &mdash;</span></td>
-  <td class="r"><b class="pos">81–82</b></td>
-  <td class="r bull-c">extended</td>
-  <td>
-    <div class="composite-bar">
-      <span class="dot dot-on"></span>
-      <span class="dot dot-on"></span>
-      <span class="dot dot-on"></span>
-      <span class="dot dot-off"></span>
-      <span class="dot dot-off"></span>
-    </div>
-    <small class="mut">3 / 5</small>
-  </td>
-  <td>Defense/comms rotation and steady government-contract revenue have bid MSI to multi-week overbought territory. RSI 82 for three consecutive days — a persistent overbought signal in a name that tends to mean-revert.</td>
-  <td>20-day SMA; prior $420–430 zone (verify exact price)</td>
-  <td>IV moderate-to-elevated. <span class="warn-c">Call credit spreads are the primary structure.</span></td>
-  <td>No earnings in next 30 days (verify)</td>
-  <td>
-    <div class="struct-row">
-      <span class="struct-pill">Call credit spread</span>
-      <span class="struct-pill">Bear put spread</span>
-    </div>
-    <small class="mut">Verify current price — screener confirmed RSI only.</small>
-  </td>
-</tr>
+        <!-- PANW -->
+        <tr>
+          <td>4</td>
+          <td><b>PANW</b></td>
+          <td>Palo Alto Networks</td>
+          <td class="r"><b class="pos">~$471</b></td>
+          <td class="r"><b class="pos">~74</b></td>
+          <td class="r"><b class="pos">+42%</b></td>
+          <td class="r"><b class="pos">+136%</b></td>
+          <td>Up 140% year-over-year; cybersecurity demand boosted by quantum-encryption advisory (companies rushing to upgrade). +35% in one month. Futures are down pre-market; stretched on 3+ measures.</td>
+          <td>50-day SMA (est. ~$332)</td>
+          <td>IV elevated — favours premium selling</td>
+          <td><span class="earnings-warn">verify — no confirmed date</span></td>
+          <td><span class="struct-label">Call credit spread; bear put spread if confirmed rolling over</span></td>
+        </tr>
+        <tr class="note-row">
+          <td colspan="12">⚠ Reversion check: PANW is in a genuine secular uptrend — quantum fears are DIRECTLY bullish for cybersecurity. The reversion case is WEAKER here than for other names. This setup works only if the quantum narrative fades. Watch carefully.</td>
+        </tr>
 
-<!-- ── 5. SAIC ── -->
-<tr>
-  <td>5</td>
-  <td><b>SAIC</b></td>
-  <td>Science Applications Intl</td>
-  <td class="r">~$170</td>
-  <td class="r"><b class="pos">76</b></td>
-  <td class="r bull-c">+13% 5-day</td>
-  <td>
-    <div class="composite-bar">
-      <span class="dot dot-on"></span>
-      <span class="dot dot-on"></span>
-      <span class="dot dot-on"></span>
-      <span class="dot dot-off"></span>
-      <span class="dot dot-off"></span>
-    </div>
-    <small class="mut">3 / 5</small>
-  </td>
-  <td>Defense-IT rotation — same tailwind as BAH. SAIC +13% in 5 days, +12% in 1 month, +84% over 1 year. RSI 76 is not extreme-extreme, but the 5-day surge alone is a stretch signal.</td>
-  <td>50-day SMA ~$145–150 (pre-surge); 20-day resistance</td>
-  <td>IV moderate. <span class="warn-c">Call credit spreads above recent highs.</span></td>
-  <td>No earnings in next 30 days (verify)</td>
-  <td>
-    <div class="struct-row">
-      <span class="struct-pill">Call credit spread (above $175)</span>
-    </div>
-    <small class="mut">Lower-conviction setup vs. BAH/INSM — RSI below 80, but the 5-day surge warrants watching.</small>
-  </td>
-</tr>
+        <!-- IBM -->
+        <tr>
+          <td>5</td>
+          <td><b>IBM</b></td>
+          <td>International Business Machines</td>
+          <td class="r"><b class="pos">~$284</b></td>
+          <td class="r"><b class="pos">~71</b></td>
+          <td class="r"><b class="pos">+15%</b></td>
+          <td class="r"><b class="pos">–8%</b></td>
+          <td>AI and quantum-safe computing narrative driving interest; up ~12% in one week at peak. RSI touched 81 intraday. Down 8% year-over-year yet recently overbought — divergence between momentum and trend.</td>
+          <td>50-day SMA (est. ~$247)</td>
+          <td>IV moderate</td>
+          <td><span class="earnings-warn">verify — no confirmed date</span></td>
+          <td><span class="struct-label">Bear put spread; call credit spread near resistance</span></td>
+        </tr>
+        <tr class="note-row">
+          <td colspan="12">⚠ Reversion check: IBM is a beneficiary of the quantum-encryption narrative (IBM sells quantum-safe tools). Pure mean-reversion logic is diluted here. Wait for the narrative to fade before initiating. RSI has pulled back from 81 to ~71 — already reverting.</td>
+        </tr>
 
-<!-- ── 6. BRZE ── -->
-<tr>
-  <td>6</td>
-  <td><b>BRZE</b></td>
-  <td>Braze</td>
-  <td class="r">~$47</td>
-  <td class="r"><b class="pos">79</b></td>
-  <td class="r bull-c">+57% 1-year</td>
-  <td>
-    <div class="composite-bar">
-      <span class="dot dot-on"></span>
-      <span class="dot dot-on"></span>
-      <span class="dot dot-on"></span>
-      <span class="dot dot-off"></span>
-      <span class="dot dot-off"></span>
-    </div>
-    <small class="mut">3 / 5</small>
-  </td>
-  <td>Customer-engagement SaaS platform benefiting from defensive rotation into "monetized AI" growth names as NVDA/mega-cap AI sold off. RSI near 80 after a +57% 1-year run with almost no 1-week move (+0.3%) — distribution risk.</td>
-  <td>20-day SMA; prior resistance ~$48–50</td>
-  <td>IV moderate. <span class="warn-c">Call credit spreads preferred.</span></td>
-  <td><span class="earnings-warn">⚠ Verify next earnings date — typical mid-Dec window for Braze.</span></td>
-  <td>
-    <div class="struct-row">
-      <span class="struct-pill">Call credit spread</span>
-    </div>
-    <small class="mut">Thin options vs. BAH/INSM — verify chain liquidity before entering. Market cap ~$5B; Tier B liquidity.</small>
-  </td>
-</tr>
+        <!-- ARGX -->
+        <tr>
+          <td>6</td>
+          <td><b>ARGX</b></td>
+          <td>argenx SE</td>
+          <td class="r"><b class="pos">~$1,191</b></td>
+          <td class="r"><b class="pos">~79</b></td>
+          <td class="r"><b class="pos">+26%</b></td>
+          <td class="r"><b class="pos">+32%</b></td>
+          <td>Biotech — efgartigimod pipeline enthusiasm; stock up 26% in one month. Very high per-share price creates wide bid/ask spreads on options. Thin options chains at this price level.</td>
+          <td>50-day SMA (est. ~$944)</td>
+          <td>IV very high — wide spreads</td>
+          <td><span class="earnings-warn">verify — clinical readout risk</span></td>
+          <td><span class="struct-label">Bear put spread only; verify options liquidity before trading</span></td>
+        </tr>
+        <tr class="note-row">
+          <td colspan="12">⚠ Reversion check: Biotech overbought can persist through trial readouts; a negative readout is ruin risk, not reversion. VERIFY no pending trial data. Options at $1,191/share are expensive and wide — paper-trade first.</td>
+        </tr>
 
-<!-- ── 7. CACI ── -->
-<tr>
-  <td>7</td>
-  <td><b>CACI</b></td>
-  <td>CACI International</td>
-  <td class="r">~$719</td>
-  <td class="r"><b class="pos">73</b></td>
-  <td class="r bull-c">extended</td>
-  <td>
-    <div class="composite-bar">
-      <span class="dot dot-on"></span>
-      <span class="dot dot-on"></span>
-      <span class="dot dot-on"></span>
-      <span class="dot dot-off"></span>
-      <span class="dot dot-off"></span>
-    </div>
-    <small class="mut">3 / 5</small>
-  </td>
-  <td>Government IT / defense rotation (same sector force as BAH, SAIC). RSI hit 73.2 on Dec 8 screener. Beat earnings Oct. The high per-share price means option contract cost is elevated — check spreads carefully.</td>
-  <td>50-day SMA (verify exact level)</td>
-  <td>IV moderate for defense sector. <span class="warn-c">Call credit spreads; watch bid-ask spreads given high stock price.</span></td>
-  <td>No earnings in next 30 days (verify)</td>
-  <td>
-    <div class="struct-row">
-      <span class="struct-pill">Call credit spread</span>
-    </div>
-    <small class="mut">$719/share stock: one contract controls 100 shares = $71,900 notional. Verify option spreads are liquid before trading.</small>
-  </td>
-</tr>
+        <!-- CHTR -->
+        <tr>
+          <td>7</td>
+          <td><b>CHTR</b></td>
+          <td>Charter Communications</td>
+          <td class="r"><b class="pos">~$182</b></td>
+          <td class="r"><b class="pos">~79</b></td>
+          <td class="r"><b class="pos">+52%</b></td>
+          <td class="r"><b class="pos">–11%</b></td>
+          <td>Telecom sector rotation; +19% in 5 days. Up 52% in one month — very stretched vs its 50-day. Down 11% year-over-year showing this is a bounce within a longer downtrend.</td>
+          <td>50-day SMA (est. ~$120)</td>
+          <td>IV elevated</td>
+          <td><span class="earnings-warn">verify — no confirmed date</span></td>
+          <td><span class="struct-label">Bear put spread; or call credit spread above $190–195</span></td>
+        </tr>
+        <tr class="note-row">
+          <td colspan="12">⚠ Reversion check: CHTR is bouncing in a longer downtrend; +52% in one month is likely sentiment/short-squeeze driven. This is a decent reversion candidate because the pre-shock mean is well-defined and the fundamental backdrop (cord-cutting pressure) hasn't changed.</td>
+        </tr>
 
-</tbody>
-</table>
-</div>
+        <!-- PG -->
+        <tr>
+          <td>8</td>
+          <td><b>PG</b></td>
+          <td>Procter &amp; Gamble</td>
+          <td class="r"><b class="pos">~$177</b></td>
+          <td class="r"><b class="pos">~71</b></td>
+          <td class="r"><b class="pos">+9%</b></td>
+          <td class="r"><b class="pos">+22%</b></td>
+          <td>Defensive rotation into consumer staples as risk-off sentiment builds post-Fed hike. RSI at 71 — borderline overbought. +8% in 5 days is stretched for a low-beta staple.</td>
+          <td>50-day SMA (est. ~$162)</td>
+          <td>IV low — favours option buying</td>
+          <td><span class="earnings-warn">verify — no confirmed date</span></td>
+          <td><span class="struct-label">Bear put spread (IV low makes buying puts cheaper); or calendar spread</span></td>
+        </tr>
+        <tr class="note-row">
+          <td colspan="12">⚠ Reversion check: Defensive rotation into PG could persist if risk-off continues. Weakest reversion signal on this table — RSI is only just above 70. Use as a watchlist monitor rather than an immediate trade.</td>
+        </tr>
 
-<div class="panel" style="margin-top:0.8rem;">
-  <span class="mut"><strong>Key pattern:</strong></span>
-  <span class="mut"> The overbought list is dominated by defense-IT / government-services names (BAH, SAIC, CACI) rotating up as mega-cap tech sold off. This rotation could have more legs if the Fed stays hawkish tonight — but a "less hawkish than expected" Warsh statement could quickly reverse the defensive bid. INSM is the highest-conviction RSI extreme (5/5 measures, 140% above 50-day SMA) but carries biotech binary risk.</span>
-</div>
+      </tbody>
+    </table>
+  </div>
+  <p class="honesty">* Prices are pre-market estimates from screener/news sources. All technical readings require independent verification before acting. Confirm no pending catalyst (earnings, FDA, acquisition) before trading options.</p>
+</section>
 
-
-<!-- ═══════════════════════════════════════════
+<!-- ═══════════════════════════════════════════════════════════
      SECTION 4 — MACRO / EVENT-DRIVEN UNWINDS
-════════════════════════════════════════════ -->
-<div class="section-eyebrow" style="margin:2rem 0 0.2rem 0.1rem;">TABLE 3 OF 4</div>
-<h2 id="macro"><span class="num">4</span>Macro / Event-Driven Unwinds</h2>
+══════════════════════════════════════════════════════════════ -->
+<section>
+  <div class="section-eyebrow">Section 4</div>
+  <h2 id="macro"><span class="num">4</span>Macro / Event-Driven Unwinds</h2>
 
-<p>When a macro catalyst drives a one-sided, crowded move in a sector or commodity ETF, the premium often unwinds
-once the catalyst fades — the "mean" is the pre-event price, and that's the reversion target. Today's dominant
-macro driver is the Fed rate-hike cycle. Here's how it's playing out in sector and commodity ETFs.</p>
+  <p>These setups are driven by a specific, identifiable macro event — the "mean" is well-defined because we can see what the price was before the shock. These are often the clearest reversion setups when the catalyst fades.</p>
 
-<div class="grid">
-  <div class="stat">
-    <div class="k">XLF — Financials</div>
-    <div class="v warn-c">Watch</div>
-    <div style="font-size:0.76rem;color:var(--muted);margin-top:0.3rem;">
-      Bank sector under higher-for-longer pressure. Regional banks (HWC, CUBI) dragging. 
-      Watch for a snap-back if tonight's Fed language is less hawkish than priced.
-      IV elevated → premium selling structures attractive post-print.
-    </div>
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Asset / ETF</th>
+          <th>Direction</th>
+          <th class="r">RSI Est.</th>
+          <th>Catalyst Creating Extreme</th>
+          <th>Pre-Shock Mean / Target</th>
+          <th>Reversion Thesis</th>
+          <th>Counter-Evidence (why it might be a trap)</th>
+          <th>Preferred Structure</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><b>GLD</b> (Gold ETF)</td>
+          <td><b class="bull-c">Oversold relative to 2026 trend</b></td>
+          <td class="r"><b class="bear-c">~23</b></td>
+          <td>Fed hiked 25 bp + dot plot signals 2 more hikes in 2027; stronger dollar raises opportunity cost of holding gold. Gold fell from $5,608 (Jan all-time high) to ~$3,774 today — a ~33% drop.</td>
+          <td>GLD 50-day SMA (est. ~$393); 200-day (~$414)</td>
+          <td>RSI 23 on GLD is extreme by any historical measure; STOCH and STOCHRSI also oversold. Gold stabilised near $3,750–3,800 and ticked higher after the initial Fed sell-off. If CPI today is in-line, hawkish premium may partially unwind.</td>
+          <td>Hawkish dot plot is a durable headwind; real yields rising. If CPI surprises to the upside, gold could retest year lows. This is NOT a pure positioning flush — the macro driver is structural.</td>
+          <td>Bull call spread on GLD; or defined-risk long GLD call with limited capital. Avoid selling naked puts on volatile commodity ETF.</td>
+        </tr>
+        <tr>
+          <td><b>SLV</b> (Silver ETF)</td>
+          <td><b class="bull-c">Oversold</b></td>
+          <td class="r"><b class="bear-c">est. &lt;30</b></td>
+          <td>Silver falls with gold post-Fed; also tied to industrial demand slowdown concerns from hawkish rate environment.</td>
+          <td>SLV 50-day SMA (verify)</td>
+          <td>Silver oversold alongside gold; industrial demand from energy transition provides partial floor.</td>
+          <td>Silver more volatile than gold; can lag GLD recovery. Verify IV before acting — silver options can have wide spreads.</td>
+          <td>Bull call spread on SLV (verify chain liquidity)</td>
+        </tr>
+        <tr>
+          <td><b>IBIT</b> (Bitcoin ETF)</td>
+          <td><b class="bull-c">Oversold — event-driven panic</b></td>
+          <td class="r"><b class="bear-c">~24</b></td>
+          <td>NSA post-quantum advisory triggered panic. No actual demonstrated quantum threat to Bitcoin's cryptography exists today. $1.8B outflows in one week.</td>
+          <td>Pre-quantum-scare level (~$46–48)</td>
+          <td>Quantum scare is premature; real quantum computers cannot break Bitcoin today. Market is pricing a tail risk as near-certainty. Event-driven overshoots tend to partially unwind.</td>
+          <td>Crypto has no fundamental floor; a second wave of institutional selling (average holder is underwater) could push BTC much lower. Structural long-term cryptographic risk is real, even if near-term threat is overstated.</td>
+          <td>Defined-risk bull call spread only; small size; never sell naked puts on crypto ETFs</td>
+        </tr>
+        <tr>
+          <td><b>XLC</b> (Comm. Services SPDR)</td>
+          <td><b class="bull-c">Potential oversold (verify)</b></td>
+          <td class="r"><span class="notconn">&mdash; verify RSI &mdash;</span></td>
+          <td>Charter Comms (CHTR, 25%+ weight) bounced hard on sector rotation; broader enterprise-software weakness (NOW, etc.) in the index creates a mixed picture.</td>
+          <td>XLC 50-day SMA (verify)</td>
+          <td>XLC contains both the CHTR bounce (overbought) and enterprise software (oversold); net RSI may be near neutral. Verify before acting.</td>
+          <td>Mixed signals within the ETF; individual stock setups may be cleaner than the index play.</td>
+          <td>Verify RSI; individual stock setups preferred over index ETF here</td>
+        </tr>
+        <tr>
+          <td><b>GDX</b> (Gold Miners ETF — equity proxy)</td>
+          <td><b class="bull-c">Likely oversold (proxy)</b></td>
+          <td class="r"><span class="notconn">&mdash; verify RSI &mdash;</span></td>
+          <td>Gold miners fell with gold post-Fed; news notes "gold miners fall as Fed signals higher-for-longer." Miners carry equity beta ON TOP of gold price risk.</td>
+          <td>GDX 50-day SMA (verify)</td>
+          <td>If gold stabilises and CPI is benign, miners could revert faster than spot gold due to operating leverage. Options on GDX (Tier A liquidity) are deep and liquid.</td>
+          <td>GDX is an equity proxy — not spot gold. If gold continues lower AND rate fears persist, miners face margin compression. Double-layered risk (gold + equity beta).</td>
+          <td>Bull call spread on GDX; this is a proxy, not spot — say so and size accordingly</td>
+        </tr>
+      </tbody>
+    </table>
   </div>
-  <div class="stat">
-    <div class="k">XLK — Technology</div>
-    <div class="v bear-c">Oversold (selective)</div>
-    <div style="font-size:0.76rem;color:var(--muted);margin-top:0.3rem;">
-      QQQ RSI ~46 (neutral overall), but individual names like NVDA are extreme. 
-      Sector-level reversion requires AVGO/ADBE earnings tonight to clear the air.
-      Not a broad XLK mean-reversion setup yet — more a name-by-name triage.
-    </div>
-  </div>
-  <div class="stat">
-    <div class="k">XLE — Energy Equity</div>
-    <div class="v mut">Neutral/Choppy</div>
-    <div style="font-size:0.76rem;color:var(--muted);margin-top:0.3rem;">
-      Oil ~$82; XLE closed ~$63–64 early December with RSI in neutral territory.
-      Energy equity ETF (not oil futures) — equity beta applies. No extreme RSI signal.
-      <span class="proxy-flag">proxy</span> XLE tracks energy companies, not spot crude.
-    </div>
-  </div>
-  <div class="stat">
-    <div class="k">GLD — Gold ETF</div>
-    <div class="v bull-c">Oversold extreme</div>
-    <div style="font-size:0.76rem;color:var(--muted);margin-top:0.3rem;">
-      RSI ~23 on investing.com; multiple oscillators at oversold/sell simultaneously.
-      Down ~18% in 3 months — the Fed squeeze is the catalyst. 
-      Reversion trigger: a dovish surprise from Warsh tonight. Wait for the print.
-    </div>
-  </div>
-</div>
 
-<div class="panel warn" style="margin-top:1rem;">
-  <strong>FOMC as the unwind trigger:</strong> Tonight's Fed decision (expected ~2 PM ET) is the single most important
-  catalyst in this scan. Any "pivot signal" from Chair Warsh would potentially trigger simultaneous unwinds in:
-  GLD (snap up), TLT (snap up), financials (mixed), and growth tech (snap up). A surprise hawkish tone does the
-  opposite. This is not a scenario where you want to be in multiple positions heading into the print — concentration
-  risk is very high today.
-</div>
+  <div class="panel warn" style="margin-top:1rem;">
+    <b>CPI Report — Today's Landmine:</b> The November Consumer Price Index report is due today, Thursday Dec 10. A hot print could re-ignite rate-hike fears, crush gold further, and push oversold names even lower before they revert. A tame print could unwind some of the Fed-driven positioning. Do not enter mean-reversion longs before the CPI release without understanding this binary risk. Verify the release time before placing any trades.
+  </div>
+</section>
 
-
-<!-- ═══════════════════════════════════════════
+<!-- ═══════════════════════════════════════════════════════════
      SECTION 5 — CROSS-ASSET ETFs
-════════════════════════════════════════════ -->
-<div class="section-eyebrow" style="margin:2rem 0 0.2rem 0.1rem;">TABLE 4 OF 4</div>
-<h2 id="cross-asset"><span class="num">5</span>Cross-Asset ETFs at RSI Extremes</h2>
+══════════════════════════════════════════════════════════════ -->
+<section>
+  <div class="section-eyebrow">Section 5</div>
+  <h2 id="cross-asset"><span class="num">5</span>Cross-Asset ETFs at RSI Extremes</h2>
 
-<p>This table covers the full ETF universe from the scan — precious metals, rates, credit, crypto, energy, and volatility products.
-Special handling rules (K-1 flags, proxy warnings, leverage decay) are noted for every row.</p>
+  <p>This table scans the full ETF universe for stretched readings across rates, commodities, credit, FX, and crypto. Tier A = deepest options; Tier B = tradable; Tier C = thin (verify chain before trading). "Proxy" means the ETF tracks companies, not the spot commodity.</p>
 
-<div class="tbl-wrap">
-<table>
-<thead>
-<tr>
-  <th>Ticker</th>
-  <th>Category</th>
-  <th class="r">RSI Est.</th>
-  <th>Direction</th>
-  <th>Signal quality</th>
-  <th>Special flags</th>
-  <th>Educational note</th>
-</tr>
-</thead>
-<tbody>
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Tier</th>
+          <th>ETF</th>
+          <th>Category</th>
+          <th class="r">RSI Est.</th>
+          <th>Direction</th>
+          <th>What's Driving It</th>
+          <th>Reversion Case</th>
+          <th>Special Flags</th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- PRECIOUS METALS -->
+        <tr>
+          <td><span class="pill-sm">A</span></td>
+          <td><b>GLD</b></td>
+          <td>Gold ETF</td>
+          <td class="r"><b class="bear-c">~23</b></td>
+          <td><b class="bull-c">Oversold</b></td>
+          <td>Hawkish Fed; stronger USD; gold down ~12% in one year from all-time highs</td>
+          <td>RSI 23 extreme; Stoch, STOCHRSI all oversold; CPI catalyst today</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <td><span class="pill-sm">A</span></td>
+          <td><b>SLV</b></td>
+          <td>Silver ETF</td>
+          <td class="r"><b class="bear-c">est. &lt;30</b></td>
+          <td><b class="bull-c">Likely Oversold</b></td>
+          <td>Follows gold; also industrial demand fears</td>
+          <td>Sympathetic reversion with GLD</td>
+          <td>Verify RSI; more volatile than GLD</td>
+        </tr>
+        <tr>
+          <td><span class="pill-sm">A</span></td>
+          <td><b>GDX</b></td>
+          <td>Gold Miners (equity proxy)</td>
+          <td class="r"><span class="notconn">&mdash; verify &mdash;</span></td>
+          <td><b class="bull-c">Likely Oversold</b></td>
+          <td>Miners fall with gold post-Fed</td>
+          <td>Operating leverage = faster bounce if gold stabilises</td>
+          <td><b class="warnc">Equity proxy</b> — not spot gold; carries equity beta</td>
+        </tr>
+        <!-- CRYPTO -->
+        <tr>
+          <td><span class="pill-sm">A</span></td>
+          <td><b>IBIT</b></td>
+          <td>Bitcoin ETF</td>
+          <td class="r"><b class="bear-c">~24</b></td>
+          <td><b class="bull-c">Oversold</b></td>
+          <td>NSA quantum advisory panic; $1.8B outflows; BTC fell from ~$55K to ~$41K</td>
+          <td>Quantum threat is premature; panic overshoot likely; event-driven extreme</td>
+          <td><b class="warnc">High-beta crypto</b>; treat like vol; defined-risk only; no fundamental floor</td>
+        </tr>
+        <!-- ENERGY -->
+        <tr>
+          <td><span class="pill-sm">A</span></td>
+          <td><b>XLE</b></td>
+          <td>Energy Sector SPDR</td>
+          <td class="r"><b class="pos">~71</b></td>
+          <td><b class="bear-c">Overbought</b></td>
+          <td>Oil steadying near $90; energy sector RSI at 71 on daily bars per screener data</td>
+          <td>RSI at borderline 70; oil near $90 may cap further gains if Fed keeps rates high (demand worry)</td>
+          <td>Borderline signal — verify before acting; XLE options are deep (Tier A)</td>
+        </tr>
+        <!-- VOLATILITY -->
+        <tr>
+          <td><span class="pill-sm">A</span></td>
+          <td><b>VXX</b></td>
+          <td>VIX Short-Term Futures ETN</td>
+          <td class="r"><b class="warnc">~53</b></td>
+          <td class="warn-c">Neutral — not stretched</td>
+          <td>Volatility dropped after Fed; CPI premium not being built. RSI ~53 (not at an extreme)</td>
+          <td>No vol spike to fade today — see Section 6</td>
+          <td><span class="warnc">Long-vol ETP — only fade when RSI is stretched UP; never buy oversold</span></td>
+        </tr>
+        <tr>
+          <td><span class="pill-sm">A</span></td>
+          <td><b>UVXY</b></td>
+          <td>Ultra VIX (1.5x) ETF</td>
+          <td class="r"><b class="warnc">~47</b></td>
+          <td class="warn-c">Neutral — not stretched</td>
+          <td>Volatility easing post-Fed per skew and bond vol data</td>
+          <td>No spike to fade today</td>
+          <td><span class="warnc">Only use when RSI is stretched UP; contango decay = never buy dips on this product</span></td>
+        </tr>
+        <!-- RATES -->
+        <tr>
+          <td><span class="pill-sm">A</span></td>
+          <td><b>TLT</b></td>
+          <td>20+ Year Treasury Bond ETF</td>
+          <td class="r"><span class="notconn">&mdash; verify &mdash;</span></td>
+          <td><b class="bull-c">Likely Oversold (verify)</b></td>
+          <td>Fed hiked + hawkish dot plot; yields slightly lower after FOMC but TLT has been under sustained pressure from rate-hike cycle. Historical data confirms "TLT has plummeted to oversold levels."</td>
+          <td>If CPI today is benign, bond rally could lift TLT toward 50-day SMA</td>
+          <td>TLT options are deep and liquid (Tier A); verify current RSI</td>
+        </tr>
+        <tr>
+          <td><span class="pill-sm">B</span></td>
+          <td><b>TBT</b></td>
+          <td>–2x Long Bond (inverse TLT)</td>
+          <td class="r"><span class="notconn">&mdash; verify &mdash;</span></td>
+          <td><b class="bear-c">Likely Overbought (verify)</b></td>
+          <td>TBT rises as TLT falls; could be overbought as rates peaked post-Fed</td>
+          <td>If rate fears fade, TBT could revert lower</td>
+          <td><b class="warnc">Leveraged (–2x); volatility decay; short-term tactical only</b></td>
+        </tr>
+        <!-- CREDIT -->
+        <tr>
+          <td><span class="pill-sm">A</span></td>
+          <td><b>HYG</b></td>
+          <td>High Yield Bond ETF</td>
+          <td class="r"><span class="notconn">&mdash; verify &mdash;</span></td>
+          <td>Verify RSI</td>
+          <td>High yield spreads under pressure from rate hikes; credit stress emerging</td>
+          <td>If risk appetite recovers, HYG could stabilise</td>
+          <td>Verify; HYG options are liquid (Tier A)</td>
+        </tr>
+        <!-- FX -->
+        <tr>
+          <td><span class="pill-sm">B</span></td>
+          <td><b>UUP</b></td>
+          <td>USD Bullish ETF</td>
+          <td class="r"><span class="notconn">&mdash; verify &mdash;</span></td>
+          <td><b class="bear-c">Possibly Overbought (verify)</b></td>
+          <td>Dollar jumped to 105.20 on FOMC then partially reversed; USD/JPY near 161 (JPY very weak)</td>
+          <td>If CPI is benign, some USD unwind possible</td>
+          <td>Verify; UUP is most liquid FX ETF (Tier B)</td>
+        </tr>
+        <!-- BROAD EQUITY -->
+        <tr>
+          <td><span class="pill-sm">A</span></td>
+          <td><b>IWM</b></td>
+          <td>Russell 2000 Small Cap ETF</td>
+          <td class="r"><span class="notconn">&mdash; verify &mdash;</span></td>
+          <td>Verify RSI</td>
+          <td>IWM futures down –0.6% pre-market; small caps hit harder by rate hike concerns than large caps</td>
+          <td>If rate fears subside, IWM historically rebounds faster than SPY</td>
+          <td>IWM options are deep and liquid; verify RSI reading</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="honesty">RSI estimates for ETFs marked "verify" are based on context clues from news/screeners; go to your charting platform for the confirmed current reading before acting. ETF options liquidity (Tier A/B/C) reflects general market knowledge — confirm current open interest in your brokerage.</p>
+</section>
 
-<tr>
-  <td><b>GLD</b></td>
-  <td>Precious Metals</td>
-  <td class="r bear-c">~23</td>
-  <td><span class="tag t-bull">Oversold</span></td>
-  <td><b class="pos">High</b> — RSI, STOCH, Stoch-RSI, Williams %R all oversold simultaneously</td>
-  <td>—</td>
-  <td>Best mean-reversion signal in the cross-asset universe today. Fed pivot = reversion catalyst. Wait for FOMC print. Tier A options liquidity.</td>
-</tr>
-
-<tr>
-  <td><b>TLT</b></td>
-  <td>Rates — Long Bond</td>
-  <td class="r bear-c">~34</td>
-  <td><span class="tag t-bull">Approaching oversold</span></td>
-  <td><b class="warn-c">Moderate</b> — below 50-day and 200-day, 5-week downtrend</td>
-  <td>—</td>
-  <td>Rate-hike cycle has compressed TLT ~5% in 3 months. Fed + CPI (Thu) are the twin catalysts. Post-print bull call spread. Tier A options liquidity.</td>
-</tr>
-
-<tr>
-  <td><b>SLV</b></td>
-  <td>Precious Metals — Silver</td>
-  <td class="r bear-c">~37</td>
-  <td><span class="tag t-neut">Leaning oversold</span></td>
-  <td><b class="warn-c">Moderate</b> — RSI lagging gold's extreme</td>
-  <td>—</td>
-  <td>Silver carries industrial demand component (more volatile vs. gold). Reversion less clean than GLD. Tier A options. Verify current RSI before acting.</td>
-</tr>
-
-<tr>
-  <td><b>IBIT</b></td>
-  <td>Crypto — Bitcoin ETF</td>
-  <td class="r bear-c">~18–24</td>
-  <td><span class="tag t-bull">Extreme oversold</span></td>
-  <td><b class="pos">High on RSI</b> — but crypto = high-beta; leverage cleared, fear extreme</td>
-  <td><span class="trap-flag">HIGH RISK</span></td>
-  <td>Tactical bounce only — no stable price mean. Fear &amp; Greed near historic lows. RSI at 18.45 is one of the most extreme in fund history. Bitcoin's death cross looming. Tier A options liquidity but crypto volatility is unique.</td>
-</tr>
-
-<tr>
-  <td><b>GDX</b></td>
-  <td>Gold Miners</td>
-  <td class="r bear-c">est. &lt;30</td>
-  <td><span class="tag t-bull">Oversold</span></td>
-  <td><b class="warn-c">Moderate</b> — mirrors gold weakness</td>
-  <td><span class="proxy-flag">proxy — equity beta</span></td>
-  <td>Tracks gold-mining companies, NOT spot gold. Carries equity beta (operational costs, management, labor). Can diverge from GLD. Tier A options. Reversion tied to gold + equity-market conditions jointly.</td>
-</tr>
-
-<tr>
-  <td><b>XLE</b></td>
-  <td>Energy Equity</td>
-  <td class="r mut">~neutral</td>
-  <td><span class="tag t-neut">Neutral</span></td>
-  <td><b class="mut">Low</b> — no RSI extreme currently</td>
-  <td><span class="proxy-flag">proxy — equity beta</span></td>
-  <td>No clean reversion setup in XLE today. Oil ~$82, holding its range. XLE tracks energy companies (not crude futures) — adds equity beta. Tier A options. Pass for now; revisit on a crude catalyst.</td>
-</tr>
-
-<tr>
-  <td><b>HYG</b></td>
-  <td>Credit — High Yield</td>
-  <td class="r mut">~neutral</td>
-  <td><span class="tag t-neut">Neutral</span></td>
-  <td><b class="mut">Low</b> — no RSI extreme flagged</td>
-  <td>—</td>
-  <td>Credit spreads remain relatively compressed vs. history despite rising rates. No reversion signal today. Watch post-FOMC for spread widening risk if rate path surprises hawkish. Tier A options on HYG.</td>
-</tr>
-
-<tr>
-  <td><b>UNG</b></td>
-  <td>Natural Gas</td>
-  <td class="r mut">verify</td>
-  <td><span class="tag t-neut">Neutral</span></td>
-  <td><b class="mut">Low</b> — no confirmed extreme today</td>
-  <td><span class="k1-flag">K-1</span> <span class="trap-flag">DECAY</span></td>
-  <td>UNG uses VIX futures — severe contango roll decay makes it unsuitable for multi-week holds. K-1 tax form. For natural gas exposure prefer unlevered equity names or KOLD/BOIL for very short-term only. Verify chain before trading.</td>
-</tr>
-
-<tr>
-  <td><b>VXX / UVXY</b></td>
-  <td>Volatility — Long</td>
-  <td class="r mut">~neutral (not spiked)</td>
-  <td><span class="tag t-neut">Not Stretched Up</span></td>
-  <td><b class="mut">Low — no spike to fade today</b></td>
-  <td><span class="trap-flag">SPECIAL RULES</span></td>
-  <td>See Vol Callout (Section 6). VIX ~21.5; not at an extreme spike. No VXX fade setup today. Never buy VXX/UVXY as an "oversold" setup — structural decay grinds them lower over time.</td>
-</tr>
-
-<tr>
-  <td><b>UUP</b></td>
-  <td>Currency — USD Bull</td>
-  <td class="r mut">verify</td>
-  <td><span class="tag t-neut">Neutral</span></td>
-  <td><b class="mut">Low</b> — USD edging higher but no RSI extreme</td>
-  <td>—</td>
-  <td>Dollar firmed slightly pre-FOMC. No RSI extreme on UUP today. Fed tone tonight will directly move USD. Post-FOMC revaluation possible. Tier B options; most liquid FX ETF. Verify current RSI.</td>
-</tr>
-
-<tr>
-  <td><b>TBT</b></td>
-  <td>Rates — 2x Short Bond</td>
-  <td class="r mut">verify</td>
-  <td><span class="tag t-neut">Neutral</span></td>
-  <td><b class="mut">Low — no confirmed extreme</b></td>
-  <td><span class="trap-flag">LEVERAGED</span></td>
-  <td>TBT = 2x daily inverse of TLT. Leverage decay makes it unsuitable for multi-week holds. Use only for very short-term tactical rate trades. Prefer TLT itself for mean-reversion plays. Tier B options.</td>
-</tr>
-
-<tr>
-  <td><b>DBA</b></td>
-  <td>Agriculture Broad</td>
-  <td class="r mut">verify</td>
-  <td><span class="tag t-neut">Neutral</span></td>
-  <td><b class="mut">Low</b> — no RSI extreme flagged today</td>
-  <td>—</td>
-  <td>No agricultural commodity extreme to highlight today. DBA (broad ag basket) is Tier B — tradable options. Revisit if weather event creates a one-sided crop commodity move.</td>
-</tr>
-
-</tbody>
-</table>
-</div>
-
-
-<!-- ═══════════════════════════════════════════
+<!-- ═══════════════════════════════════════════════════════════
      SECTION 6 — VOLATILITY CALLOUT
-════════════════════════════════════════════ -->
-<h2 id="vol"><span class="num">6</span>Volatility Callout — VXX / UVXY / VIX</h2>
+══════════════════════════════════════════════════════════════ -->
+<section>
+  <div class="section-eyebrow">Section 6</div>
+  <h2 id="vol"><span class="num">6</span>Volatility Callout — VXX / UVXY</h2>
 
-<p>The most important rule in this framework: fade a volatility spike, never buy volatility as "oversold." Here's today's read.</p>
-
-<div class="calm-callout">
-  <div style="font-size:1.05rem;font-weight:600;color:var(--bull,#3fba74);margin-bottom:0.5rem;">
-    ✓ No Active VXX/UVXY Fade Setup Today
+  <div class="vol-banner calm">
+    <p><b class="bull-c">✓ No Vol Spike to Fade Today</b> — VXX and UVXY are NOT stretched upward at this time.</p>
+    <p>As of the most recent data available:</p>
+    <ul>
+      <li><b>VXX RSI (20-day):</b> ~53 — neutral, not spiked. The 20-day MA is ~$21.14 with VXX trading near that level.</li>
+      <li><b>UVXY RSI (30-day):</b> ~47 — neutral, trending lower. UVXY's 20-day MA is ~$21.48 and the price has been below it, suggesting vol has been easing.</li>
+      <li>Volatility dropped post-Fed as markets absorbed the hike. Bond volatility eased too. The market is NOT pricing significant protection premium ahead of today's CPI report.</li>
+    </ul>
+    <p><b>What to watch:</b> If today's CPI surprises significantly to the upside (re-igniting rate fear), VXX/UVXY could spike. That would create the classic "fade the spike" setup. But right now — no spike, no fade. <span class="mut">Monitor; don't trade Vol ETPs today without a confirmed spike.</span></p>
   </div>
-  <p>
-    <b>VIX closed Dec 8 at ~21.5</b> (down from a Dec 7 spike to 23.3), and the Dec 9 expected move on VIX options
-    implies a range of ~19.3–23.75. VIX briefly spiked to 40 in early November on AI-trade unwind stress,
-    but has since retreated substantially. At ~21.5 today — below its 20-day MA of 23.5 — the VIX is elevated
-    but not at a spike extreme that would trigger the classic fade.
-  </p>
-  <p>
-    <b>Key rule:</b> VXX and UVXY grind lower via contango (futures roll decay) over time, so a low RSI reading
-    on these products is <em>structural decay, not a reversion setup</em>. Only trade them when they spike UP
-    sharply on a vol event — then fade the spike. Today's VIX is in a moderate range heading into the FOMC.
-  </p>
-  <p>
-    <b>FOMC watch:</b> If tonight's Fed decision surprises (hawkish shock or dovish pivot), expect a VIX reaction.
-    If the VIX spikes above ~27–30 on a negative surprise, <em>that</em> would open a VXX/UVXY fade trade
-    (buying SVXY or selling VXX calls). Monitor tonight.
-  </p>
-</div>
 
-<div class="vol-callout" style="margin-top:0.8rem;">
-  <div style="font-size:0.9rem;font-weight:600;color:var(--acc,#4a7cf7);margin-bottom:0.4rem;">
-    ℹ One-Day VIX Protection Demand Is Elevated
+  <div class="panel acc" style="margin-top:1rem;">
+    <b>How the vol-ETP rule works (plain English):</b> VXX and UVXY track VIX futures (a measure of expected stock-market volatility). They drift lower over time due to contango (futures-roll cost). When a market shock causes them to spike up sharply, that spike almost always reverses — which is the trade. <b>Never buy VXX/UVXY when they look "cheap" (low RSI)</b> — that is just the structural decay at work, not a buy signal. The only setup is <b>fading the spike (selling into fear)</b>, using defined-risk structures.
   </div>
-  <p style="margin:0;font-size:0.85rem;">
-    Demand for <em>one-day</em> VIX protection grew pre-FOMC even as the broader VIX fell. This is a sign
-    of hedging activity, not panic — consistent with a market that expects the Fed event but is unsure of
-    tone. The implied vol on VIX options is at an IV rank of only ~14, meaning the market is NOT
-    pricing unusual fear about its own fear gauge — the vol-of-vol (VVIX) is relatively calm. No action
-    needed in volatility ETFs at this time.
-  </p>
-</div>
+</section>
 
-
-<!-- ═══════════════════════════════════════════
+<!-- ═══════════════════════════════════════════════════════════
      SECTION 7 — OPTIONS STRUCTURES LEGEND
-════════════════════════════════════════════ -->
-<h2 id="structures"><span class="num">7</span>Options Structures Legend</h2>
+══════════════════════════════════════════════════════════════ -->
+<section>
+  <div class="section-eyebrow">Section 7</div>
+  <h2 id="structures"><span class="num">7</span>Options Structures — Educational Legend</h2>
 
-<p>This legend explains the generic method behind the structure recommendations in Tables 1–4.
-Specific results (setups, prices, IV reads) are in the tables above. The structures below are
-<em>educational frameworks</em> — not trade recommendations. Always confirm in your own brokerage.</p>
+  <p>This legend explains the generic method behind the structure recommendations above. The goal is always <b>defined risk</b> — knowing your maximum loss before you enter.</p>
 
-<div class="legend-row">
-
-  <div class="legend-item">
-    <div class="legend-label">Oversold + High IV → Premium Selling</div>
-    <p style="font-size:0.82rem;">
-      When a stock is oversold (RSI &lt;30) AND implied volatility (IV) is elevated, the market is "paying
-      extra" for downside protection. That extra premium is the opportunity.
-      <br><br>
-      • <b>Cash-secured put:</b> You sell a put below the current price, collecting premium. If the stock
-        stays above your strike, you keep the premium. If it falls to your strike, you're obligated to
-        buy — which you'd want to do at that level anyway.
-      <br><br>
-      • <b>Bull put spread:</b> Sell a put + buy a lower put. Limits your max loss (defined risk), reduces
-        premium collected vs. a naked put. Best for most beginners.
-      <br><br>
-      • <b>Bull call spread:</b> Buy a call + sell a higher call. Use when IV is LOW — you pay less for
-        the spread. If IV is high, the spread costs more; premium selling is usually better.
-    </p>
+  <div class="legend-grid">
+    <div class="leg-item">
+      <b>RSI (Relative Strength Index)</b>
+      <p>A 0–100 momentum gauge. Below 30 = oversold (selling may be overdone); above 70 = overbought (buying may be overdone). Extreme below 20 or above 80 = especially stretched. RSI alone is never enough — confirm with other measures.</p>
+    </div>
+    <div class="leg-item">
+      <b>Bollinger %B (20-day, 2 std dev)</b>
+      <p>Shows where price sits within its volatility band. Below 0 = price is outside the lower band (stretched down); above 1 = outside the upper band (stretched up). Confirms RSI readings.</p>
+    </div>
+    <div class="leg-item">
+      <b>% from 50-day / 200-day SMA</b>
+      <p>How far the price has moved from its recent average (50-day) and long-term average (200-day). The bigger the gap, the more stretched. The 50-day SMA is typically the "mean" a reversion is targeting.</p>
+    </div>
+    <div class="leg-item">
+      <b>IV (Implied Volatility)</b>
+      <p>The option market's expectation of future price moves, expressed as a percentage. High IV = options are expensive → favours selling premium. Low IV = options are cheap → favours buying premium.</p>
+    </div>
+    <div class="leg-item">
+      <b>Put Credit Spread (bullish)</b>
+      <p>Sell a put at a higher strike, buy a put at a lower strike. Profit if the stock stays above your short strike. Best when IV is elevated. Max loss = width of strikes minus premium received. Good for oversold + high IV.</p>
+    </div>
+    <div class="leg-item">
+      <b>Bull Call Spread (bullish)</b>
+      <p>Buy a call at a lower strike, sell a call at a higher strike. Profit if the stock rises. Best when IV is low (cheaper to buy). Max loss = net premium paid. Good for oversold + low IV.</p>
+    </div>
+    <div class="leg-item">
+      <b>Call Credit Spread (bearish)</b>
+      <p>Sell a call at a lower strike, buy a call at a higher strike. Profit if the stock stays below your short strike. Best when IV is elevated. Max loss = width of strikes minus premium received. Good for overbought + high IV.</p>
+    </div>
+    <div class="leg-item">
+      <b>Bear Put Spread (bearish)</b>
+      <p>Buy a put at a higher strike, sell a put at a lower strike. Profit if the stock falls. Best when IV is low. Max loss = net premium paid. Good for overbought + low IV.</p>
+    </div>
   </div>
 
-  <div class="legend-item">
-    <div class="legend-label">Overbought + High IV → Premium Selling (Bearish)</div>
-    <p style="font-size:0.82rem;">
-      When a stock is overbought (RSI &gt;70) AND IV is elevated, the market is paying extra for
-      upside calls too. That's the bearish premium-selling opportunity.
-      <br><br>
-      • <b>Call credit spread:</b> Sell a call + buy a higher call. You collect premium if the stock
-        stays below your short strike. Max loss = width of the spread minus premium received.
-        Always defined risk. Best for beginners.
-      <br><br>
-      • <b>Bear put spread:</b> Buy a put + sell a lower put. Use when IV is LOW (you pay less for
-        the spread). Defined risk; profits if the stock falls to your long strike.
-    </p>
+  <div class="panel acc" style="margin-top:1.25rem;">
+    <b>Direction + IV → Structure (quick reference):</b>
+    <div class="tbl-wrap" style="margin-top:0.5rem;">
+      <table>
+        <thead>
+          <tr><th>Setup</th><th>IV Level</th><th>Preferred Structure</th><th>Why</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Oversold (bullish lean)</td><td>High IV</td><td>Put credit spread / cash-secured put</td><td>Collect rich premium; win if stock stays up</td></tr>
+          <tr><td>Oversold (bullish lean)</td><td>Low IV</td><td>Bull call spread</td><td>Buy cheap calls; participate in bounce</td></tr>
+          <tr><td>Overbought (bearish lean)</td><td>High IV</td><td>Call credit spread</td><td>Collect rich premium; win if stock stays down</td></tr>
+          <tr><td>Overbought (bearish lean)</td><td>Low IV</td><td>Bear put spread</td><td>Buy cheap puts; participate in pullback</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="margin-top:0.5rem;" class="honesty">Always paper-trade these structures before risking real capital. Confirm open interest, bid/ask spreads, and expiry chains in your own brokerage platform. Options carry substantial risk including total loss of premium paid.</p>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SECTION 8 — HOW TO READ / GUARDRAILS
+══════════════════════════════════════════════════════════════ -->
+<section>
+  <div class="section-eyebrow">Section 8</div>
+  <h2 id="guardrails"><span class="num">8</span>How to Read This Report / Guardrails</h2>
+
+  <p>Read this section before acting on anything above — it describes the filters that separate reversion setups from dangerous "falling knife" traps.</p>
+
+  <div class="panel bear">
+    <b>Reversion-vs-Ruin Filter — the most important check:</b>
+    <div class="ruin-filter" style="margin-top:0.5rem;">
+      <b>Reject these (falling knives / permanent re-ratings):</b>
+      <ul>
+        <li>Fraud, going-concern doubt, failed drug trial, bankruptcy, accounting restatement</li>
+        <li>Drop of –50%+ in days with no stabilisation</li>
+        <li>Buyout/merger repricing (stock is pinned to a deal price, not reverting to a mean)</li>
+        <li>Structural secular disruption with no near-term fundamental case for recovery</li>
+      </ul>
+    </div>
+    <div class="ok-filter" style="margin-top:0.5rem;">
+      <b>Keep these (sentiment/positioning excess):</b>
+      <ul>
+        <li>Oversold/overbought on 3+ measures (RSI, %B, % from MAs, consecutive day streak)</li>
+        <li>Catalyst is event-driven and identifiable — and may be fading</li>
+        <li>Business or asset is fundamentally intact; no structural break</li>
+        <li>Near a recognisable prior support (for oversold) or resistance (for overbought) level</li>
+        <li>Options exist with reasonable open interest and tight enough spreads</li>
+      </ul>
+    </div>
   </div>
 
-  <div class="legend-item">
-    <div class="legend-label">What the Indicators Mean</div>
-    <p style="font-size:0.82rem;">
-      • <b>RSI (0–100 overbought/oversold gauge):</b> Above 70 = overbought (may fall); below 30 = oversold
-        (may rise). Extreme readings (&gt;80 / &lt;20) are stronger signals.
-      <br><br>
-      • <b>Bollinger %B (&lt;0 or &gt;1 = outside bands):</b> Measures where the price sits relative
-        to its 20-day trading range. Outside the bands = statistically stretched.
-      <br><br>
-      • <b>Z-score:</b> How many standard deviations a price is from its 50-day average.
-        A Z-score of −2 or +2 is roughly the outer 5% of recent history.
-      <br><br>
-      • <b>Composite dot score (● circles in tables):</b> Each filled dot = one confirmed stretch measure.
-        3+ filled dots = multi-confirmation extreme; 5/5 = highest-conviction setup.
-      <br><br>
-      • <b>IV Rank (IVR):</b> Where today's implied volatility sits in its 1-year range.
-        IVR &gt;50 = elevated; IVR &lt;25 = low. High IVR → sell premium. Low IVR → buy premium.
-    </p>
+  <div class="panel warn" style="margin-top:0.75rem;">
+    <b>Special ETF Caveats:</b>
+    <ul>
+      <li><b>Long-vol ETPs (VXX, UVXY, VIXY):</b> Only fade when RSI/price is stretched UP on a vol spike. Never treat a low RSI as a buy — structural contango decay grinds them lower forever.</li>
+      <li><b>Inverse-vol ETPs (SVXY, SVIX):</b> They grind up and crater on vol spikes. Don't fade their up-moves; their setup is recovery after a vol crash.</li>
+      <li><b>Leveraged ETFs (UCO, TQQQ, TBT, BOIL, 2x/3x anything):</b> Volatility decay + roll costs mean they deviate from any long-run mean. Use for short-term tactical only (days to weeks, not months). Prefer the unleveraged fund for multi-week holds.</li>
+      <li><b>K-1 tax flag:</b> USO, UNG, UGA, DBC, UCO, BOIL, CPER, and CurrencyShares ETPs issue a Schedule K-1 at tax time — adds complexity. Prefer no-K-1 alternatives (PDBC, BCI, COMB) where available.</li>
+      <li><b>Proxy ETFs (GDX, GDX, XOP, COPX, URA):</b> These track companies, not the commodity. They carry equity beta and can diverge significantly from the underlying asset — especially in a risk-off environment where stocks fall alongside commodities.</li>
+    </ul>
   </div>
 
-</div>
+  <div class="panel acc" style="margin-top:0.75rem;">
+    <b>Dates are the #1 AI hallucination risk.</b> Every earnings date, catalyst date, and event in this report must be verified against your brokerage's earnings calendar before acting. Any date shown as "verify — no confirmed date" was not found in live search results during this run. Do not trade options around an event date you have not independently confirmed.
+  </div>
 
+  <div class="panel" style="margin-top:0.75rem;">
+    <b>How composite stretch is scored:</b> Names ranking highest pass 3+ of these tests simultaneously:
+    <ol>
+      <li>RSI &lt;30 (oversold) or &gt;70 (overbought)</li>
+      <li>Price outside Bollinger Bands (%B &lt;0 or &gt;1)</li>
+      <li>Price &gt;10% from its 50-day SMA in one direction</li>
+      <li>Consecutive losing/gaining days vs average true range (ATR) showing acceleration</li>
+      <li>Identifiable event catalyst creating a potentially temporary pricing dislocation</li>
+    </ol>
+    Names failing fewer than 3 tests are downgraded to "monitor" status and noted in the tables above.
+  </div>
+</section>
 
-<!-- ═══════════════════════════════════════════
-     SECTION 8 — GUARDRAILS
-════════════════════════════════════════════ -->
-<h2 id="guardrails"><span class="num">8</span>Guardrails — How to Read This Report Safely</h2>
-
-<p>Four filters you must apply before acting on anything in this scan:</p>
-
-<div class="guard-block">
-  <div class="guard-title">⚠ 1 — Reversion vs. Ruin Filter</div>
-  <p style="font-size:0.83rem;">
-    A low RSI is NOT enough on its own. We automatically reject any name with:
-    fraud allegations, going-concern doubt, failed drug trials, bankruptcy risk, accounting restatements,
-    buyout/merger repricing (the stock is now pinned to a deal price), or a catastrophic drop (&gt;50% in days)
-    with no stabilization. What survives is names where the decline looks like
-    <em>sentiment/positioning excess</em> over an otherwise sound business — ideally near a support level.
-    <br><br>
-    <b>Falling-knife warning names this week:</b> LULU (guidance cut + comparable sales −13%; EPS quality low; full-year revenue declining) is
-    showing up on oversold screeners post-earnings but was <em>rejected</em> from the upside-reversion table because
-    the selloff reflects a real structural deterioration in US demand, not pure sentiment. Do not chase it as
-    a reversion trade.
-  </p>
-</div>
-
-<div class="guard-block">
-  <div class="guard-title">⚡ 2 — Volatility / Leveraged / Futures ETF Rules</div>
-  <p style="font-size:0.83rem;">
-    • <b>Long-vol ETPs (VXX, UVXY, VIXY):</b> Trade only when they spike UP — fade the spike down. NEVER
-      treat a low RSI on these as an "oversold buy" — structural roll decay grinds them lower permanently.
-    <br><br>
-    • <b>Leveraged ETFs (TQQQ, TBT, UCO, BOIL etc.):</b> Volatility decay + roll costs mean they drift away
-      from any long-run mean. Use only for very short-term tactical trades (1–3 days max). Prefer the
-      unlevered ETF for multi-week mean reversion.
-    <br><br>
-    • <b>K-1 tax issuers:</b> USO, UNG, UGA, DBC, UCO, BOIL, most CurrencyShares, CPER issue a Schedule K-1 at
-      tax time (complex tax filing). Prefer No-K1 alternatives: PDBC (broad commodity), BCI, COMB.
-    <br><br>
-    • <b>Proxy ETFs (GDX, GDXJ, XLE, XOP, URA etc.):</b> These track <em>companies</em>, not the commodity.
-      They carry equity beta, management risk, and cost structures that can make them diverge from the
-      underlying spot commodity. Never assume GDX = gold or XLE = oil.
-  </p>
-</div>
-
-<div class="guard-block">
-  <div class="guard-title">📅 3 — Dates Are the #1 Hallucination Risk</div>
-  <p style="font-size:0.83rem;">
-    Every earnings date and catalyst date in this report comes from live web-search data retrieved this run.
-    If a date could not be confirmed by search, the table shows "verify" or "date unconfirmed — verify."
-    Never trust a date in an AI report without checking your own brokerage or the company's investor-relations page.
-    An options trade placed the day before an unnoticed earnings announcement can result in a large, unexpected loss.
-  </p>
-</div>
-
-<div class="guard-block">
-  <div class="guard-title">📋 4 — Defined Risk First; Paper Trade Before Real Money</div>
-  <p style="font-size:0.83rem;">
-    Every structure in this report is defined-risk (spreads, not naked positions). Never sell a naked put
-    or call on a watchlist from an AI report. Begin with paper trading (simulated trades) to understand
-    how these structures behave before committing real capital. Options can expire worthless, losing 100%
-    of the premium paid, and spreads can reach their maximum loss if the market moves against you.
-    This is educational content — not a trade recommendation.
-  </p>
-</div>
-
-
-<!-- ═══════════════════════════════════════════
+<!-- ═══════════════════════════════════════════════════════════
      FOOTER
-════════════════════════════════════════════ -->
+══════════════════════════════════════════════════════════════ -->
 <div class="footer">
-  <p class="sources">Sources consulted: Trendonify.com RSI screener (Dec 7–9, 2026); MarketBeat oversold RSI list (Dec 8, 2026); Saxo Bank Market Quick Take Dec 9, 2026; ADM Investor Services Day Ahead Dec 9, 2026; Schwab Weekly Trader's Outlook; Bloomberg / Squawk News Dec 9 live market feed; SquawkNews.com Dec 9 LiveCast; CBOE VIX Futures data; Optioncharts.io VIX expected move; Yahoo Finance VIX quote; FRED VIXCLS series; Benzinga "December Bargain Bin" (Dec 1, 2026); TradingKey NVDA analysis (Dec 8, 2026); Mitrade Magnificent Seven analysis; Finexus RSI Extremes report (Dec 8, 2026); JournalArta ServiceNow (Dec 7–9, 2026); Williams-Sonoma SEC 8-K / institutional filings; Finexus Williams-Sonoma insider sales report; Benzinga / TradingView IBIT reports; TradingNews IBIT price forecast; ActionForex crypto market analysis; AltIndex IBIT technical; Investing.com GLD technical; Financhill GLD analysis (Dec 1, 2026); ETFdb.com GLD vs TLT; Hollowpoint Trading XLE/TLT/GLD analysis; Longbridge.com BAH/CACI/ACM overbought report (Dec 8, 2026); GuruFocus LULU Q3 2026 earnings; Benzinga LULU analyst revisions (Dec 9, 2026); Investing.com LULU post-earnings; Nacionale LULU Q4 guidance; TheStreet LULU Q3 earnings live; lululemon SEC 8-K Nov 2026; Investing.com AVGO/ADBE earnings preview; Markets Today X/Twitter Dec 7–11 2026 snapshot; Redwood Summit Hub VIX 2026 outlook; Sekin.in UVXY mechanics explainer</p>
+  <p class="sources">Sources consulted: Trendonify.com (Dec 10, 2026 oversold/overbought screener); Finexus API RSI extreme readings (Dec 8–10, 2026); Tickeron GLD technical analysis; Investing.com GLD RSI data; ClearRank GLD forecast; Trading Economics gold price (Dec 10, 2026); Mitrade / FXStreet gold price analysis (Dec 10, 2026); Benzinga (ServiceNow, IBIT Dec 2026 articles); 24/7 Wall St. (ServiceNow analysis Dec 7, 2026); Journalarta (ServiceNow Dec 10, 2026); TIKR (ServiceNow valuation); Ad-hoc-news.de (ServiceNow legal/analyst pressure Dec 2026); MarketBeat (ServiceNow analyst notes); CoinMarketCap / CoinTelegraph (IBIT outflows, quantum scare Dec 2026); Longbridge.com / Cryptoslate (IBIT technicals Dec 3–4, 2026); Benzinga (IBIT quantum scare Dec 2026); Saxo Bank Market Quick Take (Dec 10, 2026); Tickmill Daily Market Outlook (Dec 10, 2026); MarketPro.live / EurasiaBusinessNews (Dec 10, 2026); SquawkNews Dec 10 LiveCast; Prop.theconcepttrader.com Market Snapshot Dec 10 2026; GrukuFocus (BAH Morgan Stanley initiation Dec 8 2026); Investing.com (BAH Overweight rating Dec 8 2026); Finexus BAH insider selling analysis; Macrotrends / Morningstar / Fool.com (WSM price history Dec 2026); Williams-Sonoma IR (WSM stock performance page Dec 9, 2026); ETFdb.com (VXX and UVXY technicals); ETFAction.com (volatility fund flows Dec 2026); Markets Today @marketsday X post (Dec 7–11 catalyst snapshot); X.com marketsday (FOMC/CPI calendar Dec 2026).</p>
 
   <div class="disc">
     <div class="disc-text">
@@ -1166,10 +908,10 @@ Specific results (setups, prices, IV reads) are in the tables above. The structu
     </div>
   </div>
 
-  <p>All data is time-stamped (2026-12-09, pre-market 8:57 AM ET) and goes stale quickly &mdash; re-verify before trading.</p>
-  <p style="color:var(--faint)">Mean Reversion Report &middot; Trade Club AI &middot; Generated 2026-12-09 &middot; mwtradecoach.com</p>
+  <p>All data is time-stamped (December 10, 2026, pre-market ~8:59 AM ET) and goes stale quickly — re-verify before trading.</p>
+  <p style="color:var(--faint)">Mean Reversion Report &middot; Trade Club AI &middot; Generated 2026-12-10 &middot; mwtradecoach.com</p>
 </div>
 
-</div><!-- .wrap -->
+</div><!-- /wrap -->
 </body>
 </html>

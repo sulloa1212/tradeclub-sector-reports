@@ -90,7 +90,7 @@ def _earnings_view(macro_packet: dict, uw_packet: dict, fmp_packet: dict,
 def collect_data(mode: str = "premarket") -> dict:
     report_dt = dt.datetime.now(ET)
     log.info("Collecting macro data (yfinance, free)...")
-    macro_packet = macro.collect()
+    macro_packet = macro.collect(prior_closes=mode == "premarket")
     log.info("Collecting Unusual Whales institutional data (REST)...")
     uw_packet = unusual_whales.collect(config.UW_FOCUS_TICKERS,
                                        etf_spots=macro_packet.get("etf_spots"))

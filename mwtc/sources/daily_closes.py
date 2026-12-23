@@ -11,6 +11,7 @@ from __future__ import annotations
 import datetime as dt
 import logging
 import math
+import re
 from typing import Optional
 from zoneinfo import ZoneInfo
 
@@ -22,8 +23,14 @@ ET = ZoneInfo("America/New_York")
 CLOSE = dt.time(16, 0)
 CHECK = 4       # completed sessions checked (what 5 days of 5-minute bars cover)
 REQUIRED = 2    # last and prior close: a hole here must be filled
-# Futures, crypto and FX keep their own calendars.
-NOT_NYSE = ("=F", "=X", "-USD", ".NYB")
+# Only US symbols follow the NYSE calendar: plain tickers and these indexes, not
+# futures, crypto, FX or foreign indexes.
+US_INDEXES = {"^GSPC", "^NDX", "^IXIC", "^DJI", "^RUT", "^VIX", "^VIX1D", "^VXN", "^VXD", "^RVX", "^TNX"}
+
+
+def _us(sym: str) -> bool:
+    s = sym.upper()
+    return s in US_INDEXES or re.fullmatch(r"[A-Z]{1,5}(-[A-Z])?", s) is not None
 
 
 def _finite(x) -> Optional[float]:
@@ -61,7 +68,7 @@ def fill(sym: str, series, ticker, today: dt.date, strict: bool = False):
     when one of the last two sessions has an empty close that cannot be filled;
     `strict` raises for a session that is absent altogether too."""
     import pandas as pd
-    if sym.upper().endswith(NOT_NYSE):
+    if not _us(sym):
         return series.dropna()
     have = {ts.date(): _finite(v) for ts, v in series.items()}
     recent, d = [], today
@@ -108,11 +115,15 @@ def fill(sym: str, series, ticker, today: dt.date, strict: bool = False):
     return out[~out.index.duplicated()].sort_index()
 
 
-def closes(sym: str, period: str, strict: bool = False, **kw):
-    """Daily closes for `sym` with recent holes filled."""
+def closes(sym: str, period: str, strict: bool = False, prior_only: bool = False, **kw):
+    """Daily closes for `sym` with recent holes filled. prior_only leaves out
+    today's bar for US symbols."""
     import yfinance as yf
     t = yf.Ticker(sym)
     h = t.history(period=period, interval="1d", **kw)
     if h is None or h.empty:
         raise ValueError(f"{sym}: no daily history")
-    return fill(sym, h["Close"], t, dt.datetime.now(ET).date(), strict)
+    today, s = dt.datetime.now(ET).date(), h["Close"]
+    if prior_only and _us(sym):
+        s = s[[ts.date() < today for ts in s.index]]
+    return fill(sym, s, t, today, strict)

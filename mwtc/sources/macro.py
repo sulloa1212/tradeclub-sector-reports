@@ -16,6 +16,7 @@ from .. import config
 from . import daily_closes, sessions
 
 log = logging.getLogger("macro")
+BOND_HOURS = ("^TNX",)   # closed on some days the NYSE is open
 
 try:
     import yfinance as yf
@@ -24,12 +25,17 @@ except Exception as e:  # noqa: BLE001
     log.warning("yfinance unavailable: %s", e)
 
 
+# Pre-Market calls these prices "prior close". A re-run after 9:30 would read
+# today's live bar instead, so collect() turns today's bar off for that report.
+_PRIOR_CLOSES = False
+
+
 def _quote(ticker: str) -> Optional[dict]:
     """Last close, prior close, % change, 60-day trend for one ticker."""
     if yf is None:
         return None
     try:
-        closes = daily_closes.closes(ticker, "6mo")
+        closes = daily_closes.closes(ticker, "6mo", strict=ticker not in BOND_HOURS, prior_only=_PRIOR_CLOSES)
         if len(closes) < 2:
             return None
         last = float(closes.iloc[-1])
@@ -132,7 +138,7 @@ def sector_breadth() -> Optional[dict]:
     n = adv = dec = a50 = a200 = 0
     for name, tk in config.SECTOR_ETFS.items():
         try:
-            closes = daily_closes.closes(tk, "1y").tolist()
+            closes = daily_closes.closes(tk, "1y", strict=True, prior_only=_PRIOR_CLOSES).tolist()
         except Exception:  # noqa: BLE001
             closes = []
         if len(closes) < 60:
@@ -372,8 +378,11 @@ def market_news(limit: int = 15) -> Optional[list]:
         return None
 
 
-def collect() -> dict:
-    """Assemble the full free-macro packet."""
+def collect(prior_closes: bool = False) -> dict:
+    """Assemble the full free-macro packet. prior_closes: US stock and index
+    prices stop at the last completed session (Pre-Market)."""
+    global _PRIOR_CLOSES
+    _PRIOR_CLOSES = prior_closes
     indices = _quote_group(config.INDICES)
     technicals = {name: _technical_levels(q) for name, q in indices.items()}
     # ETF spots for the implied-move calc (kept separately).

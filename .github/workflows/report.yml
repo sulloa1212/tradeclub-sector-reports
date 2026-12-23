@@ -274,3 +274,12 @@ jobs:
             -d "{\"run\":\"${{ github.run_id }}\"}" \
             https://mwtc-health.green-paper-667a.workers.dev/checkin/tradeclub-sectors
           echo "Checked in as tradeclub-sectors."
+
+      # Tell the owner right away; the previous edition is still live.
+      - name: Alert on Telegram when the run failed
+        if: failure() && inputs.preview != true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ vars.TELEGRAM_CHAT_ID }}
+          REPORT: ${{ inputs.reports || inputs.slug || 'gap-risk' }}
+        run: bash .github/failure_alert.sh "$REPORT"

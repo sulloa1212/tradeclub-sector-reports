@@ -1,6 +1,7 @@
 """Yahoo's empty daily close for 2026-12-22, seen on the morning of 12-23."""
 import datetime as dt
 import unittest
+from unittest import mock
 
 import pandas as pd
 
@@ -72,6 +73,27 @@ class Fill(unittest.TestCase):
         t = FakeTicker()
         dc.fill("SPY", s, t, dt.date(2026, 12, 28))
         self.assertEqual(t.calls, 0)
+
+    def test_foreign_indexes_keep_their_own_calendar(self):
+        t = FakeTicker(**BEFORE_OPEN)
+        for sym in ("^N225", "^GDAXI", "000001.SS", "DX-Y.NYB", "BTC-USD", "JPY=X"):
+            self.assertEqual(self.last(dc.fill(sym, daily(WEEK), t, TODAY), 1), [(21, 7349.16)])
+        self.assertEqual(t.calls, 0)
+        self.assertTrue(all(dc._us(s) for s in ("SPY", "BRK-B", "^GSPC", "^TNX")))
+
+    def test_prior_only_leaves_todays_live_bar_out(self):
+        class T(FakeTicker):
+            def history(self, period=None, interval=None, **kw):
+                if interval == "1d":
+                    return pd.DataFrame({"Close": daily([(17, 1.0), (18, 2.0), (21, 3.0), (22, 7318.07), (23, 7345.5)])})
+                return super().history(period, interval, **kw)
+        clock = mock.Mock(wraps=dt.datetime)
+        clock.now.return_value = dt.datetime(2026, 12, 23, 10, 30, tzinfo=ET)
+        fake = mock.Mock(Ticker=lambda s: T())
+        with mock.patch.dict("sys.modules", yfinance=fake), \
+             mock.patch.object(dc.dt, "datetime", clock):
+            self.assertEqual(self.last(dc.closes("^GSPC", "6mo", prior_only=True), 1), [(22, 7318.07)])
+            self.assertEqual(self.last(dc.closes("^GSPC", "6mo"), 1), [(23, 7345.5)])
 
     def test_futures_keep_their_own_calendar(self):
         t = FakeTicker()

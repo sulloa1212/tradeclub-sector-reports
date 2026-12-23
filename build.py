@@ -39,6 +39,7 @@ from zoneinfo import ZoneInfo
 from pathlib import Path
 
 import datebar
+import page_check
 
 import pandas_market_calendars as mcal
 from anthropic import Anthropic
@@ -1676,9 +1677,7 @@ def build_report_gap_engine(client: Anthropic, report: dict) -> dict:
     # would otherwise go unnoticed, because the fallback cannot fail a run.
     print(f"  [engine] etf levels: {gap_engine.etf_level_sources(IX, content)}")
     body = gap_engine.render(IX, content, ctx, style_path.read_text(encoding="utf-8"))
-    bad = gap_engine.nan_count(body)
-    if bad:
-        raise ValueError(f"page has {bad} 'nan' values; not publishing it")
+    page_check.require_numbers(body)
     if is_preview():
         # Everything the page was rendered from, next to the preview page in the
         # artifact: a later layout change can be re-rendered from these exact
@@ -1854,6 +1853,16 @@ def main_reports(slugs: list):
             notify_reports(records, cost, today_str())
         except Exception as e:
             print(f"  !! notification failed (non-fatal) — {e}")
+    # A partial failure still exits 0 so the good report is committed; the
+    # workflow's failure alert would miss it, so say it here.
+    failed = [r["sector"] for r in records if r["status"] != "ok"]
+    if ok and failed and not is_preview():
+        try:
+            token, chat = os.environ.get("TELEGRAM_BOT_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID")
+            if token and chat:
+                send_telegram(token, chat, "⚠️ Not refreshed today: " + html.escape(", ".join(failed)))
+        except Exception as e:
+            print(f"  !! failure alert not sent (non-fatal) — {e}")
     if ok == 0:
         print("ERROR: no reports were produced.")
         sys.exit(1)

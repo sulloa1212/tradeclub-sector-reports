@@ -1,7 +1,15 @@
 """Gap Scout never prints 'nan' (2026-12-23)."""
+import os
+import subprocess
 import unittest
+from pathlib import Path
+
+import yaml
 
 import gap_engine
+import page_check
+
+ROOT = Path(__file__).resolve().parents[1]
 
 NAN = float("nan")
 
@@ -23,8 +31,24 @@ class Nan(unittest.TestCase):
         self.assertNotIn("nan", repr(IX).lower())
 
     def test_nan_count_sees_text_not_scripts(self):
-        self.assertEqual(gap_engine.nan_count("<b>nan</b> (+nan%) <script>if(x==='nan'){}</script>"), 2)
-        self.assertEqual(gap_engine.nan_count("<p>financing, NAN fund</p>"), 0)
+        self.assertEqual(page_check.nan_count("<b>nan</b> (+nan%) <script>if(x==='nan'){}</script>"), 2)
+        self.assertEqual(page_check.nan_count("<p>financing, NAN fund</p>"), 0)
+        with self.assertRaises(ValueError):
+            page_check.require_numbers("<td>±nan pts</td>")
+
+
+class FailureAlert(unittest.TestCase):
+    def test_every_report_workflow_ends_with_the_alert(self):
+        for name in ("report", "mwtc", "brief"):
+            wf = yaml.safe_load((ROOT / ".github" / "workflows" / f"{name}.yml").read_text())
+            step = list(wf["jobs"].values())[0]["steps"][-1]
+            self.assertIn("failure_alert.sh", step["run"])
+            self.assertTrue(step["if"].startswith("failure() && inputs.preview != true"))
+
+    def test_alert_without_credentials_is_quiet(self):
+        r = subprocess.run(["bash", str(ROOT / ".github" / "failure_alert.sh"), "Gap Scout"],
+                           capture_output=True, text=True, env={"PATH": os.environ["PATH"]})
+        self.assertEqual((r.returncode, r.stdout.strip()), (0, "no Telegram credentials"))
 
 
 if __name__ == "__main__":

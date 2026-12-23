@@ -211,3 +211,12 @@ jobs:
           path: mwtc_out/
           retention-days: 14
           if-no-files-found: ignore
+
+      # Tell the owner right away; the previous edition is still live.
+      - name: Alert on Telegram when the run failed
+        if: failure() && inputs.preview != true && inputs.mode != 'check-keys'
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ vars.TELEGRAM_CHAT_ID }}
+          REPORT: ${{ inputs.mode == 'postmarket' && 'Market Wrap' || 'Pre-Market' }}
+        run: bash .github/failure_alert.sh "$REPORT"

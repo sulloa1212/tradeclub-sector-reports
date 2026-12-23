@@ -34,6 +34,15 @@ class Compare(unittest.TestCase):
         r = self.go({"^NDX": {TUE: 27530.0}, "^TNX": {TUE: 5.0}}, {})
         self.assertEqual((r["checked"], r["uncovered"]), (0, ["^NDX"]))
 
+    def test_ndx_is_held_against_qqq(self):
+        qqq = {"QQQ": {MON: 680.0, TUE: 668.1}}                        # -1.75%
+        seen = {"QQQ": {MON: 680.0, TUE: 668.1}, "^NDX": {MON: 28000.0, TUE: 27512.0}}   # -1.74%
+        r = self.go(seen, qqq)
+        self.assertEqual((r["checked"], r["uncovered"], r["problems"]), (3, [], []))
+        seen["^NDX"][TUE] = 28000.0                                    # Monday's close again
+        r = self.go(seen, qqq)
+        self.assertEqual([p[:2] for p in r["problems"]], [("^NDX", TUE)])
+
     def test_source_error_does_not_stop_the_others(self):
         def fetch(s, a, b):
             if s == "QQQ":

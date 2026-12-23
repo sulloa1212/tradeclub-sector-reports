@@ -130,6 +130,6 @@ def closes(sym: str, period: str, strict: bool = False, prior_only: bool = False
     out = fill(sym, s, t, today, strict)
     if _us(sym) and len(out):
         # An adjusted series matches the traded price only on its last day.
-        last = out.tail(2 if kw.get("auto_adjust") is False else 1)
+        last = out.tail(3 if kw.get("auto_adjust") is False else 1)
         SEEN.setdefault(sym, {}).update({ts.date(): float(v) for ts, v in last.items()})
     return out

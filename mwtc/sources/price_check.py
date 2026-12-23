@@ -18,6 +18,10 @@ log = logging.getLogger("price_check")
 
 TOLERANCE = 0.001                # 0.1%: a one-day-stale close is usually further off
 SETTLED = dt.time(16, 20)        # today's close counts from here
+# FMP has no Nasdaq-100 index, so its day move is held against QQQ's. The two
+# were never more than 0.28 points apart in the 500 sessions to 2026-12-23.
+PROXY = {"^NDX": "QQQ"}
+PROXY_TOLERANCE = 0.003
 SKIP = {"^TNX"}                  # a yield, not a price
 
 
@@ -38,7 +42,8 @@ def _fmp(sym: str, start: dt.date, end: dt.date) -> dict:
 
 def compare(seen: dict, now: dt.datetime, fetch=_fmp) -> dict:
     """seen: {symbol: {date: Yahoo close}}. Returns {checked, uncovered, problems}
-    where a problem is (symbol, date, Yahoo close, FMP close)."""
+    where a problem is (symbol, date, Yahoo close, FMP close); for a PROXY symbol
+    the FMP side is the close its ETF's move implies."""
     def done(d):
         return d < now.date() or (d == now.date() and now.time() >= SETTLED)
     want = {s: {d: p for d, p in days.items() if done(d)} for s, days in seen.items() if s not in SKIP}
@@ -50,9 +55,10 @@ def compare(seen: dict, now: dt.datetime, fetch=_fmp) -> dict:
         except Exception as e:  # noqa: BLE001
             log.warning("price check: %s failed: %s", sym, type(e).__name__)
             return sym, {}
-    out = {"checked": 0, "uncovered": [], "problems": []}
+    out, fetched = {"checked": 0, "uncovered": [], "problems": []}, {}
     with ThreadPoolExecutor(5) as pool:
         for sym, other in pool.map(one, sorted(want)):
+            fetched[sym] = other
             both = [d for d in want[sym] if d in other]
             if not both:
                 out["uncovered"].append(sym)
@@ -60,6 +66,17 @@ def compare(seen: dict, now: dt.datetime, fetch=_fmp) -> dict:
                 out["checked"] += 1
                 if abs(want[sym][d] / other[d] - 1) > TOLERANCE:
                     out["problems"].append((sym, d, want[sym][d], other[d]))
+    for sym in [s for s in out["uncovered"] if s in PROXY]:
+        mine, etf = want[sym], fetched.get(PROXY[sym]) or {}
+        days = sorted(mine)[-2:]
+        if len(days) < 2 or any(d not in etf for d in days):
+            continue
+        a, b = days
+        expected = mine[a] * etf[b] / etf[a]       # the index, had it moved like the ETF
+        out["uncovered"].remove(sym)
+        out["checked"] += 1
+        if abs(mine[b] - expected) / mine[a] > PROXY_TOLERANCE:
+            out["problems"].append((sym, b, mine[b], expected))
     return out
 
 
@@ -69,7 +86,8 @@ def _alert(report: str, problems: list) -> None:
         return
     import requests
     lines = [f"⚠️ {report}: the two price sources disagree. Check before relying on these:"]
-    lines += [f"{s} {d:%b %-d} close: Yahoo {y:,.2f}, FMP {f:,.2f} ({(y / f - 1) * 100:+.2f}%)"
+    lines += [f"{s} {d:%b %-d} close: Yahoo {y:,.2f}, "
+              f"{'implied by ' + PROXY[s] if s in PROXY else 'FMP'} {f:,.2f} ({(y / f - 1) * 100:+.2f}%)"
               for s, d, y, f in problems[:10]]
     if len(problems) > 10:
         lines.append(f"… and {len(problems) - 10} more")

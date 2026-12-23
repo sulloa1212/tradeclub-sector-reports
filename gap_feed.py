@@ -296,6 +296,11 @@ def fetch_all(premarket: bool = False) -> dict:
         if d["vol"] is None and vix is not None:
             d["vol"] = round(vix * VOL_RATIO_VS_VIX[k], 1)
             d["vol_src"] = "est:VIX-ratio"
+    from mwtc.sources import price_check
+    res = price_check.run("Gap Scout")
+    if res:
+        print(f"[feed] price check: {res['checked']} closes compared with FMP, {len(res['problems'])} differ"
+              + (f"; FMP has none for {', '.join(res['uncovered'])}" if res["uncovered"] else ""))
     print("[feed] ETF prices: " + ", ".join(
         f"{d.get('etf_sym')} {d['etf_spot']}" if d.get("etf_spot") else f"{d.get('etf_sym')} MISSING"
         for d in data.values()))

@@ -25,6 +25,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+import label_check
 import page_check
 
 ROOT = Path(__file__).resolve().parent
@@ -431,6 +432,8 @@ def big_picture(facts: dict) -> tuple[str, str]:
                   f"The brief is published at {facts.get('built_at', 'the open')}: calendar events with "
                   "status 'released' have already happened — give their actual if one is listed, and never "
                   "call them pending, awaiting or upcoming. "
+                  "Name each event the way the facts name it: Core PCE and PCE are different events, and so are "
+                  "MoM and YoY; give each its own actual and consensus. "
                   "Plain text, 3-4 sentences, under 90 words.")
         messages = [{"role": "user", "content": "Facts from today's published reports (JSON):\n" + facts_text}]
         have = {n.replace(",", "") for n in _NUM.findall(facts_text)}
@@ -441,14 +444,18 @@ def big_picture(facts: dict) -> tuple[str, str]:
             rounded = bool(_ROUNDED.search(para))
             words = len(para.split())
             late = timing_problems(para, facts.get("calendar") or [])
-            if para and not bad and not rounded and words <= 110 and not late:
+            wrong = label_check.label_problems(para, facts)
+            if para and not bad and not rounded and words <= 110 and not late and not wrong:
                 return para, "ai"
             log.warning("big-picture attempt %d rejected (numbers not in facts: %s; rounding word: %s; "
-                        "words: %d; released events called pending: %s)", attempt, bad, rounded, words, late)
+                        "words: %d; released events called pending: %s; numbers on the wrong name: %s)",
+                        attempt, bad, rounded, words, late, wrong)
             problems = []
             if late:
                 problems.append(f"these were already released before {facts.get('built_at')}, so do not call them "
                                 "pending: " + ", ".join(late))
+            if wrong:
+                problems.append("these numbers are attached to the wrong name: " + "; ".join(wrong))
             if bad:
                 problems.append("these numbers are not in the facts: " + ", ".join(bad))
             if rounded:

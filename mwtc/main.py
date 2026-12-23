@@ -17,7 +17,7 @@ from zoneinfo import ZoneInfo
 from typing import Optional
 
 from . import config, checks
-from .sources import macro, unusual_whales, fmp, sentiment, fedwatch, kalshi, earnings, premarket
+from .sources import macro, unusual_whales, fmp, sentiment, fedwatch, kalshi, earnings, premarket, price_check
 from .report import generator
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
@@ -96,6 +96,7 @@ def collect_data(mode: str = "premarket") -> dict:
                                        etf_spots=macro_packet.get("etf_spots"))
     log.info("Collecting FMP (movers, analyst actions, breadth)...")
     fmp_packet = fmp.collect()
+    price_check.run("Pre-Market" if mode != "postmarket" else "Market Wrap")
     log.info("Collecting sentiment (Fear & Greed, AAII)...")
     sentiment_packet = sentiment.collect()
 

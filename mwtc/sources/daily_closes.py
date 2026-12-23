@@ -25,6 +25,7 @@ CHECK = 4       # completed sessions checked (what 5 days of 5-minute bars cover
 REQUIRED = 2    # last and prior close: a hole here must be filled
 # Only US symbols follow the NYSE calendar: plain tickers and these indexes, not
 # futures, crypto, FX or foreign indexes.
+SEEN: dict = {}  # {symbol: {date: close}} read this run, for price_check
 US_INDEXES = {"^GSPC", "^NDX", "^IXIC", "^DJI", "^RUT", "^VIX", "^VIX1D", "^VXN", "^VXD", "^RVX", "^TNX"}
 
 
@@ -126,4 +127,9 @@ def closes(sym: str, period: str, strict: bool = False, prior_only: bool = False
     today, s = dt.datetime.now(ET).date(), h["Close"]
     if prior_only and _us(sym):
         s = s[[ts.date() < today for ts in s.index]]
-    return fill(sym, s, t, today, strict)
+    out = fill(sym, s, t, today, strict)
+    if _us(sym) and len(out):
+        # An adjusted series matches the traded price only on its last day.
+        last = out.tail(2 if kw.get("auto_adjust") is False else 1)
+        SEEN.setdefault(sym, {}).update({ts.date(): float(v) for ts, v in last.items()})
+    return out

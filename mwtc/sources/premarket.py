@@ -79,7 +79,9 @@ def summarize(bars, now_et: dt.datetime, official: Optional[dict] = None) -> Opt
     """Prior close and this morning's last pre-market print, measured at
     min(now, 9:30) so a late re-run still reads the pre-market. The prior close
     is the official one (`official` = {date: close}) when known, else the last
-    regular 5-minute bar. None when neither exists."""
+    regular 5-minute bar. An official close older than the last session traded
+    is not the prior close (2026-12-23: Yahoo had none for 12-22, so Monday's
+    was used and movers showed two-day moves). None when neither exists."""
     if bars is None or len(bars) == 0:
         return None
     b = bars.copy()
@@ -89,7 +91,7 @@ def summarize(bars, now_et: dt.datetime, official: Optional[dict] = None) -> Opt
     times, dates = b.index.time, b.index.date
     regular = b[(dates < today) & (times >= OPEN) & (times < CLOSE)]
     prior = [d for d in (official or {}) if d < today]   # Yahoo may add today's row early
-    if prior:
+    if prior and (regular.empty or max(prior) >= regular.index[-1].date()):
         prev_close = float(official[max(prior)])
     elif not regular.empty:
         prev_close = float(regular["Close"].iloc[-1])

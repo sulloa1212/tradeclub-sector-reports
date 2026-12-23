@@ -13,7 +13,7 @@ from typing import Optional
 import requests
 
 from .. import config
-from . import sessions
+from . import daily_closes, sessions
 
 log = logging.getLogger("macro")
 
@@ -29,10 +29,9 @@ def _quote(ticker: str) -> Optional[dict]:
     if yf is None:
         return None
     try:
-        hist = yf.Ticker(ticker).history(period="6mo", interval="1d")
-        if hist is None or hist.empty or len(hist) < 2:
+        closes = daily_closes.closes(ticker, "6mo")
+        if len(closes) < 2:
             return None
-        closes = hist["Close"].dropna()
         last = float(closes.iloc[-1])
         prev = float(closes.iloc[-2])
         chg = last - prev
@@ -133,8 +132,7 @@ def sector_breadth() -> Optional[dict]:
     n = adv = dec = a50 = a200 = 0
     for name, tk in config.SECTOR_ETFS.items():
         try:
-            hist = yf.Ticker(tk).history(period="1y", interval="1d")
-            closes = hist["Close"].dropna().tolist() if hist is not None else []
+            closes = daily_closes.closes(tk, "1y").tolist()
         except Exception:  # noqa: BLE001
             closes = []
         if len(closes) < 60:

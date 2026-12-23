@@ -127,11 +127,11 @@ def uw_gamma(key: str):
 
 
 def _history(sym: str, period: str = "4mo"):
-    import yfinance as yf
-    h = yf.Ticker(sym).history(period=period, interval="1d", auto_adjust=False)
-    if h is None or len(h) < 60:
-        raise ValueError(f"{sym}: insufficient history ({0 if h is None else len(h)} rows)")
-    return h["Close"]
+    from mwtc.sources import daily_closes
+    h = daily_closes.closes(sym, period, strict=True, auto_adjust=False)
+    if len(h) < 60:
+        raise ValueError(f"{sym}: insufficient history ({len(h)} rows)")
+    return h
 
 
 # Cboe's own delayed (~15 min) quote for its volatility indices. Yahoo stopped
@@ -188,10 +188,11 @@ def _last_price(sym: str):
             return float(p)
     except Exception:
         pass
-    h = t.history(period="5d", interval="1d")
-    if h is None or h.empty:
+    from mwtc.sources import daily_closes
+    h = daily_closes.closes(sym, "5d")
+    if h.empty:
         raise ValueError(f"{sym}: no price")
-    return float(h["Close"].iloc[-1])
+    return float(h.iloc[-1])
 
 
 def fetch_index(key: str, premarket: bool) -> dict:
@@ -256,7 +257,7 @@ def fetch_index(key: str, premarket: bool) -> dict:
             t = yf.Ticker(meta["fut"])
             fi = t.fast_info
             last, prev = fi["last_price"], fi["previous_close"]
-            if last and prev:
+            if last and prev and math.isfinite(last) and math.isfinite(prev):
                 out["fut_pct"] = round((float(last) / float(prev) - 1.0) * 100.0, 2)
         except Exception as e:
             print(f"  [feed] {meta['fut']} futures failed: {e}")

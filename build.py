@@ -1676,6 +1676,9 @@ def build_report_gap_engine(client: Anthropic, report: dict) -> dict:
     # would otherwise go unnoticed, because the fallback cannot fail a run.
     print(f"  [engine] etf levels: {gap_engine.etf_level_sources(IX, content)}")
     body = gap_engine.render(IX, content, ctx, style_path.read_text(encoding="utf-8"))
+    bad = gap_engine.nan_count(body)
+    if bad:
+        raise ValueError(f"page has {bad} 'nan' values; not publishing it")
     if is_preview():
         # Everything the page was rendered from, next to the preview page in the
         # artifact: a later layout change can be re-rendered from these exact

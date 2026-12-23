@@ -80,6 +80,11 @@ class Summarize(unittest.TestCase):
         self.assertEqual(s["last"], 100.0)
         self.assertAlmostEqual(s["pct_change"], 0.0)
 
+    def test_stale_official_close_is_not_the_prior_close(self):
+        # 2026-12-23: Yahoo had no 12-22 daily close; the newest was a session older.
+        s = pm.summarize(bars(MON, 100.0, TUE, [("08:30", 99.0)]), AT_840, {MON - dt.timedelta(days=3): 90.0})
+        self.assertEqual(s["prev_close"], 100.0)
+
     def test_official_close_preferred(self):
         # META 2026-10-21: official close $697.52, last regular bar $698.43.
         # Today's daily row (Yahoo can create it early) must be ignored.

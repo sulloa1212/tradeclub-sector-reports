@@ -275,6 +275,11 @@ def compute(feed: dict, ctx: dict, judgment: dict | None = None,
     out = {}
     for key in BOARD_ORDER:
         f = dict(feed[key])
+        # A NaN is a missing input, not a number (2026-12-23: Yahoo's empty
+        # close reached the page as "nan").
+        f["lvl"], f["vol"] = _pos(f["lvl"]), _pos(f["vol"])
+        for field in ("day", "fut_pct", "mom5_pct"):
+            f[field] = _fin(f[field])
         j = judgment.get(key, {})
         if f["lvl"] is None and j.get("lvl_est") is not None:
             f["lvl"], f["day"], f["est"] = float(j["lvl_est"]), float(j.get("day_est") or 0.0), True
@@ -329,6 +334,12 @@ def compute(feed: dict, ctx: dict, judgment: dict | None = None,
         ix["disp"] = fmt(lvl, lvl)
         out[key] = ix
     return out
+
+
+def nan_count(html: str) -> int:
+    """How many "nan"s a reader would see (scripts and styles excluded)."""
+    text = re.sub(r"<(script|style)\b.*?</\1>|<[^>]+>", " ", html, flags=re.S)
+    return len(re.findall(r"\bnan\b", text))
 
 
 def fmt_etf(v):

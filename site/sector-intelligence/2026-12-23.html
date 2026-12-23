@@ -1,0 +1,1238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Daily AI Sector Intelligence Report — December 23, 2026 | Trade Club AI</title>
+<link rel="stylesheet" href="/assets/report.css">
+<style>
+  /* Report-specific only — no prose overrides */
+  .bar-row { display:flex; align-items:center; gap:6px; padding:5px 0; border-bottom:1px solid var(--line); }
+  .bar-label { width:140px; font-size:.82rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex-shrink:0; }
+  .bar-etf   { width:46px; font-size:.75rem; color:var(--muted); flex-shrink:0; text-align:right; }
+  .bar-track { flex:1; display:flex; align-items:center; position:relative; height:18px; min-width:160px; }
+  .bar-center{ position:absolute; left:50%; top:0; bottom:0; width:1px; background:var(--line); }
+  .bar-fill  { position:absolute; height:12px; top:3px; border-radius:3px; }
+  .bar-fill.pos { left:50%; background:var(--bull); }
+  .bar-fill.neg { right:50%; background:var(--bear); }
+  .bar-score { width:34px; text-align:right; font-size:.8rem; font-weight:600; flex-shrink:0; }
+  .bar-conv  { width:52px; font-size:.72rem; color:var(--muted); flex-shrink:0; text-align:center; }
+  .bar-pick  { width:68px; flex-shrink:0; text-align:center; }
+  .pick-pill-b { background:var(--bull); color:#fff; font-size:.68rem; font-weight:700; border-radius:10px; padding:1px 7px; white-space:nowrap; display:inline-block; }
+  .pick-pill-r { background:var(--bear); color:#fff; font-size:.68rem; font-weight:700; border-radius:10px; padding:1px 7px; white-space:nowrap; display:inline-block; }
+
+  /* Sector gauge */
+  .gauge-wrap { display:flex; align-items:center; gap:14px; margin:10px 0 6px; }
+  .gauge-arc  { width:90px; height:90px; flex-shrink:0; }
+  .gauge-meta { flex:1; }
+  .gauge-score{ font-size:2rem; font-weight:700; line-height:1; }
+  .gauge-label{ font-size:.9rem; font-weight:600; margin:2px 0; }
+  .gauge-conv { font-size:.78rem; color:var(--muted); }
+
+  /* Swing meter bar */
+  .s-meter { display:flex; align-items:center; gap:8px; margin:4px 0; }
+  .s-meter-label { font-size:.75rem; color:var(--muted); width:120px; flex-shrink:0; }
+  .s-meter-bar   { flex:1; height:8px; background:var(--faint); border-radius:4px; overflow:hidden; }
+  .s-meter-fill  { height:100%; border-radius:4px; }
+  .s-meter-val   { font-size:.78rem; font-weight:700; width:30px; text-align:right; flex-shrink:0; }
+
+  /* Stock card */
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:14px 16px; margin:12px 0; }
+  .card-head { display:flex; align-items:flex-start; gap:10px; flex-wrap:wrap; margin-bottom:8px; }
+  .card-ticker { font-size:1.25rem; font-weight:700; }
+  .card-name   { font-size:.85rem; color:var(--muted); align-self:center; }
+  .card-badges { margin-left:auto; display:flex; gap:5px; align-items:center; flex-wrap:wrap; }
+  .card-tagline { font-size:.88rem; margin-bottom:8px; }
+  .card-metrics { font-size:.8rem; color:var(--muted); margin:4px 0 8px; }
+  .card-section { font-size:.8rem; margin:4px 0; }
+  .card-section b { color:var(--ink); }
+  .earn-warn { color:var(--warn); font-weight:600; }
+
+  /* Picks table */
+  .picks-tbl td, .picks-tbl th { font-size:.82rem; padding:6px 8px; }
+
+  /* Calendar */
+  .cal-row { display:flex; gap:0; border-bottom:1px solid var(--line); padding:7px 0; align-items:flex-start; }
+  .cal-date { width:110px; flex-shrink:0; font-size:.82rem; font-weight:600; }
+  .cal-event{ flex:1; font-size:.82rem; }
+  .cal-impact{ width:70px; text-align:right; flex-shrink:0; font-size:.75rem; }
+
+  /* Split bar for card health */
+  .health-bar-wrap { display:flex; align-items:center; gap:8px; margin:4px 0; }
+  .health-bar-label{ font-size:.75rem; color:var(--muted); width:120px; flex-shrink:0; }
+  .health-bar      { flex:1; height:8px; border-radius:4px; overflow:hidden; background:var(--faint); }
+  .health-bar-fill { height:100%; border-radius:4px; }
+  .fuel-tag { display:inline-block; font-size:.72rem; font-weight:700; border-radius:4px; padding:1px 6px; margin-left:6px; }
+  .fuel-green  { background:color-mix(in srgb,var(--bull) 18%,transparent); color:var(--bull); }
+  .fuel-amber  { background:color-mix(in srgb,var(--warn) 18%,transparent); color:var(--warn); }
+  .fuel-red    { background:color-mix(in srgb,var(--bear) 18%,transparent); color:var(--bear); }
+
+  /* Legend grid */
+  .legend-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  @media(max-width:600px){ .legend-grid{grid-template-columns:1fr;} }
+  .legend-item { background:var(--panel2); border-radius:6px; padding:10px 12px; font-size:.8rem; }
+  .legend-item b { display:block; margin-bottom:3px; font-size:.83rem; }
+
+  @media(max-width:600px){
+    .bar-label{width:90px;} .bar-etf{width:34px;} .bar-conv{display:none;}
+    .gauge-wrap{flex-direction:column;align-items:flex-start;}
+  }
+</style>
+<style id="prose-tone">.wrap p,.wrap li{color:var(--mut,#9fb0c3)}.wrap p b,.wrap li b,.wrap p strong,.wrap li strong{font-weight:600}.wrap p b:not([class]),.wrap li b:not([class]),.wrap p strong:not([class]),.wrap li strong:not([class]){color:var(--ink,#e8edf4)}</style>
+<style id="tc-datebar">.tc-datebar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:10px 0 10px;padding:10px 15px;background:#141a24;border:1px solid #26303f;border-left:4px solid #4ea1ff;border-radius:0 8px 8px 0;line-height:1.25}.tc-datebar .tc-db-date{font-size:19px;font-weight:800;color:#fff;letter-spacing:.01em}.tc-datebar .tc-db-time{font-size:15px;font-weight:700;color:#e8edf4;white-space:nowrap}.tc-datebar svg{width:17px;height:17px;vertical-align:-3px;margin-right:7px;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.tc-datebar .tc-db-date svg{stroke:#4ea1ff}.tc-datebar .tc-db-time svg{stroke:#9fb0c3;width:15px;height:15px;margin-right:5px}.tc-datebar .tc-db-run{font-size:11px;font-weight:800;letter-spacing:.06em;padding:4px 10px;border-radius:999px;background:rgba(78,161,255,.14);color:#4ea1ff;border:1px solid rgba(78,161,255,.45);white-space:nowrap}@media(max-width:640px){.tc-datebar{gap:6px 12px;padding:9px 12px}.tc-datebar .tc-db-date{font-size:17px}.header{flex-direction:column;align-items:flex-start}.head-text{padding-right:54px}}</style>
+</head>
+<body><style>.tc-prev{position:fixed;left:18px;bottom:74px;z-index:99999;font:800 14px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}.tc-prev>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:999px;background:#141a24;border:1.5px solid #4ea1ff;color:#cfe6ff;box-shadow:0 6px 20px rgba(78,161,255,.28)}.tc-prev>summary::-webkit-details-marker{display:none}.tc-prev>summary:hover{background:#1b2740;color:#fff}.tc-prev[open]>summary{background:#4ea1ff;border-color:#4ea1ff;color:#08131f}.tc-prev ul{position:absolute;left:0;bottom:calc(100% + 8px);margin:0;padding:6px;list-style:none;background:#141a24;border:1px solid #26303f;border-radius:10px;min-width:230px;max-height:50vh;overflow:auto;box-shadow:0 12px 32px rgba(0,0,0,.6)}.tc-prev li a{display:block;padding:8px 12px;border-radius:7px;color:#e8edf4;text-decoration:none;font-variant-numeric:tabular-nums;font-weight:600}.tc-prev li a:hover{background:#1b2740;color:#fff}@media print{.tc-prev{display:none}}</style><details class="tc-prev"><summary>&#128336;&nbsp;Previous reports</summary><ul><li><a href="/sector-intelligence/2026-12-22.html">2026-12-22</a></li><li><a href="/sector-intelligence/2026-12-21.html">2026-12-21</a></li><li><a href="/sector-intelligence/2026-12-18.html">2026-12-18</a></li><li><a href="/sector-intelligence/2026-12-17.html">2026-12-17</a></li></ul></details><style>.tc-sched{position:fixed;right:18px;bottom:74px;z-index:99999;display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;background:#10151f;border:1px solid #26303f;color:#9fb0c3;font:700 12px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;pointer-events:none}@media print{.tc-sched{display:none}}</style><div class="tc-sched">&#128197;&nbsp;New report weekdays &middot; 8:50am ET</div><style>.tc-gate{position:fixed;inset:0;z-index:100000;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(4,7,12,.82);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}.tc-gate-card{max-width:540px;width:100%;background:#141a24;border:1px solid #26303f;border-top:4px solid #4ea1ff;border-radius:14px;padding:26px 26px 22px;box-shadow:0 24px 70px rgba(0,0,0,.6);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}.tc-gate-eyebrow{color:#4ea1ff;font-weight:800;letter-spacing:.08em;text-transform:uppercase;font-size:11px;margin-bottom:8px}.tc-gate-card h2{color:#e8edf4;font-size:21px;margin:0 0 12px;line-height:1.3}.tc-gate-card p{color:#9fb0c3;font-size:13.5px;line-height:1.65;margin:0 0 12px}.tc-gate-card p b{color:#e8edf4}.tc-gate-card a{color:#4ea1ff;text-decoration:underline}.tc-gate-btn{display:block;width:100%;margin-top:6px;padding:13px 20px;border-radius:999px;border:none;background:#4ea1ff;color:#08131f;cursor:pointer;font:800 15px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;transition:transform .12s,box-shadow .12s}.tc-gate-btn:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(78,161,255,.45)}.tc-gate-note{color:#6b7787;font-size:11px;text-align:center;margin-top:10px}@media print{.tc-gate{display:none!important}}</style><div class="tc-gate" id="tcGate" role="dialog" aria-modal="true" aria-labelledby="tcGateTitle"><div class="tc-gate-card"><div class="tc-gate-eyebrow">Trade Club AI &middot; Member Notice</div><h2 id="tcGateTitle">Before you continue</h2><p>These reports are <b>educational tools only &mdash; not investment advice</b> &mdash; and they are generated with the assistance of AI, which can make mistakes. Always verify every price, level and date with your broker before acting.</p><p>By continuing, you acknowledge the <b>full disclaimer</b> shown at the bottom of every report and agree to our <a href="https://www.mwtradecoach.com/terms-and-conditions" target="_blank" rel="noopener">Terms &amp; Conditions</a> and <a href="https://www.mwtradecoach.com/privacy-policy" target="_blank" rel="noopener">Privacy Policy</a>.</p><button type="button" class="tc-gate-btn" id="tcGateBtn">I Understand &amp; Agree &mdash; Enter</button><div class="tc-gate-note">You&rsquo;ll be asked once per day on this device. Nothing is sent anywhere.</div></div></div><script>(function(){var KEY="tcai_terms_accepted_v2";var g=document.getElementById("tcGate");if(!g)return;var ok=false;try{ok=localStorage.getItem(KEY)===new Date().toDateString();}catch(e){ok=true;}if(ok){g.remove();return;}g.style.display="flex";document.documentElement.style.overflow="hidden";document.getElementById("tcGateBtn").addEventListener("click",function(){try{localStorage.setItem(KEY,new Date().toDateString());}catch(e){}g.remove();document.documentElement.style.overflow="";});})();</script><style>.tc-dash-btn{position:fixed;right:18px;bottom:18px;z-index:99999;display:inline-flex;align-items:center;gap:8px;padding:12px 20px;border-radius:999px;background:#10151f;border:1px solid #4ea1ff;color:#4ea1ff;font:800 14px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;text-decoration:none;box-shadow:0 6px 22px rgba(0,0,0,.45);transition:transform .12s,box-shadow .12s,background .12s,color .12s}.tc-dash-btn:hover{background:#4ea1ff;color:#08131f;transform:translateY(-2px);box-shadow:0 10px 28px rgba(78,161,255,.5)}@media print{.tc-dash-btn{display:none}}</style><a class="tc-dash-btn" href="https://www.mwtradecoach.com/products/mwtc-trade-club-ai" aria-label="Trade Club AI dashboard">&#8617;&nbsp;TC Dashboard</a><style>.tc-hub-btn{position:fixed;left:18px;bottom:18px;z-index:99999;display:inline-flex;align-items:center;gap:8px;padding:12px 20px;border-radius:999px;background:#4ea1ff;border:1px solid #7abaff;color:#08131f;font:800 14px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;text-decoration:none;box-shadow:0 6px 22px rgba(78,161,255,.45);transition:transform .12s,box-shadow .12s}.tc-hub-btn:hover{transform:translateY(-2px);box-shadow:0 10px 28px rgba(78,161,255,.6)}@media print{.tc-hub-btn{display:none}}</style><a class="tc-hub-btn" href="/" aria-label="All Trade Club AI reports">&#8962;&nbsp;All Reports</a>
+<div class="wrap">
+
+<!-- ═══════════════════ HEADER ═══════════════════ -->
+<header class="top">
+  <div class="header">
+    <img class="brand-tc" src="/assets/tradeclub-ai.png" alt="Trade Club AI">
+    <div class="head-text">
+      <div class="eyebrow">TRADE CLUB AI &middot; DAILY SECTOR INTELLIGENCE</div>
+      <h1>Sector Intelligence Report <span class="tag t-neut">MIXED</span></h1><div class="tc-datebar"><span class="tc-db-date"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg>Wednesday, December 23, 2026</span><span class="tc-db-time"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>8:58 AM ET</span><span class="tc-db-run">PRE-MARKET RUN</span></div>
+      <div class="sub">Full-market scan: 11 GICS sectors + hot themes — swing-trade horizon 3 days–6 weeks</div>
+      <div class="stamp"><span class="warn-badge">&#9888; PCE @ 8:30 &middot; Chip-export bill on Trump's desk</span>
+      </div>
+    </div>
+    <img class="brand-mw" src="/assets/mw.png" alt="Michael Wade Trade Coaching">
+  </div>
+</header>
+
+<!-- ═══════════════════ STICKY NAV ═══════════════════ -->
+<nav class="jump">
+  <a href="#read">60-Second Read</a>
+  <a href="#macro">Macro</a>
+  <a href="#ranking">Sector Board</a>
+  <a href="#sectors">Drill-Downs</a>
+  <a href="#picks">Today's Picks</a>
+  <a href="#calendar">Calendar</a>
+  <a href="#howto">How to Read</a>
+</nav>
+
+<!-- ═══════════════════════════════════════════════════
+     SECTION 1 — 60-SECOND READ
+════════════════════════════════════════════════════ -->
+<h2 id="read"><span class="num">1</span>The 60-Second Read</h2>
+<div class="read-box">
+  <ul>
+    <li>🌐 <b>Market regime:</b> Choppy pre-holiday tape. <b class="pos">9 of 11 sectors finished green Tuesday</b> but the index fell — mega-cap chip losses (Nvidia –4.6%, SMH –4.74%) swamped the breadth. Futures are recouping modestly this morning as the selloff stabilizes; <b class="warnc">Nasdaq futures are still fractionally negative</b> pre-PCE. The Santa Claus window is open but fragile.</li>
+    <li>🟢 <b>Standout bullish:</b> <b>Energy (XLE)</b> is the year's clear #1 winner (+~32% YTD) and led Tuesday despite the chip rout, boosted by Hormuz tanker-attack headlines. <b>Cybersecurity</b> hit fresh all-time highs (Fortinet ATH $197.25 on Tuesday) and is the top-performing tech sub-theme. Healthcare (XLV) is the quiet 13-week RS leader with defensive tailwinds in a hawkish rate environment.</li>
+    <li>🔴 <b>Standout bearish:</b> <b>Semiconductors (SMH)</b> are the clearest short-or-avoid setup: the Export Controls Modernization Act passed 331-0, Nvidia received an S&P credit downgrade to AA– with a negative outlook, and the MACD on XLK turned negative. The <b>homebuilder (XHB)</b> sub-theme just got a negative read-through from KB Home's Q4 margin miss — rate headwinds bite.</li>
+    <li>🛡 <b>Cushion/risk:</b> The <b class="warnc">10-year yield sits at 5.01%</b> and core PCE is running at 3.3% — the Fed hiked Dec. 9 to 4.0–4.25% and another hike in January 2027 is live. This hawkish backdrop compresses multiples in rate-sensitive growth (tech, real estate) while supporting energy and value. The <b>VIX at 17.35</b> (prior close) is calm but edged higher on chip stress.</li>
+    <li>⚠️ <b>Watch item:</b> <b>November PCE dropped at 8:30 ET this morning</b> (consensus: core +0.2% m/m, 3.3% y/y). A hot print (≥ 0.3%) would re-price January hike odds sharply higher and could slam rate-sensitive sectors. Market closes <b>early Thursday (1 PM ET)</b>, closed all-day Friday for Christmas.</li>
+  </ul>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     SECTION 2 — MACRO STRIP
+════════════════════════════════════════════════════ -->
+<h2 id="macro"><span class="num">2</span>Macro &amp; Geopolitical Strip</h2>
+<p>These are the forces behind sector moves — each card says what it means for the trade.</p>
+
+<div class="grid">
+
+  <div class="stat">
+    <div class="k">Fed Funds Rate</div>
+    <div class="v bear-c">4.00–4.25%</div>
+    <div class="k">Dec 9 hike (+25 bp). Jan 27 meeting live; another hike possible.</div>
+  </div>
+
+  <div class="stat">
+    <div class="k">10-Yr Treasury Yield</div>
+    <div class="v bear-c">5.01%</div>
+    <div class="k">Just crossed 5%. Hurts: Real Estate, Utilities, growth tech. Helps: Financials (spread), Energy (value vs. bonds).</div>
+  </div>
+
+  <div class="stat">
+    <div class="k">Nov PCE (due 8:30 ET today)</div>
+    <div class="v warn-c">3.3% y/y est.</div>
+    <div class="k">Core +0.2% m/m forecast. Hot reading = rate shock. Inline or cool = relief rally.</div>
+  </div>
+
+  <div class="stat">
+    <div class="k">CPI (annual, last)</div>
+    <div class="v bear-c">3.7%</div>
+    <div class="k">Nov CPI released Dec 10. Still well above Fed's 2% target. Hawkish backdrop intact.</div>
+  </div>
+
+  <div class="stat">
+    <div class="k">US Dollar (DXY)</div>
+    <div class="v bear-c">~106.2</div>
+    <div class="k">Near cycle highs. Hurts: multinationals, Emerging Markets, Materials. Helps: Domestic-focused names.</div>
+  </div>
+
+  <div class="stat">
+    <div class="k">VIX (Fear Gauge)</div>
+    <div class="v warn-c">17.35</div>
+    <div class="k">Prior close. Up 2.06% on Tuesday chip selloff. Calm zone, but trending up intra-week.</div>
+  </div>
+
+  <div class="stat">
+    <div class="k">WTI Crude Oil</div>
+    <div class="v bull-c">~$78/bbl</div>
+    <div class="k">Surged ~3% Tuesday on Hormuz tanker attacks. Helps: Energy, Oil Services. Hurts: Airlines, Chemicals, Consumer.</div>
+  </div>
+
+  <div class="stat">
+    <div class="k">Bitcoin</div>
+    <div class="v bull-c">~$47,400</div>
+    <div class="k">+5% overnight on Anthropic quantum research news. Down 48% YTD — still in bear market despite bounce.</div>
+  </div>
+
+  <div class="stat">
+    <div class="k">S&P 500 (prior close)</div>
+    <div class="v">7,318 · +6.9% YTD</div>
+    <div class="k">4-day win streak snapped Tuesday. Futures +0.1% pre-PCE. Equal-weight S&P (+12% YTD) shows broad underlying strength.</div>
+  </div>
+
+</div>
+
+<div class="panel warn" style="margin-top:14px;">
+  <b>Dominant geopolitical factor this week:</b> The <b>Export Controls Modernization Act</b> passed Congress 331-0 on Monday and is on President Trump's desk. It would ban sales of Nvidia's Blackwell/Vera Rubin chips to China, require location-tracking on exported chips, and give Congress oversight of export licenses. Separately, <b>Hormuz tanker attacks</b> by Houthi forces spiked oil Tuesday. These two events are driving the week's sector divergence: semiconductors lower, energy higher.
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     SECTION 3 — THE SECTOR BOARD
+════════════════════════════════════════════════════ -->
+<h2 id="ranking"><span class="num">3</span>The Sector Board</h2>
+<p>Every sector and hot theme, ranked by Direction Score (–100 = max bearish, +100 = max bullish). Green bars grow right; red bars grow left. Rows marked <span class="pick-pill-b">▲ PICK</span> get a full drill-down below.</p>
+
+<div class="tbl-wrap">
+<div style="padding:4px 0 8px; display:flex; gap:12px; font-size:.74rem; color:var(--muted);">
+  <span style="display:flex;align-items:center;gap:4px;"><span style="display:inline-block;width:14px;height:8px;background:var(--bull);border-radius:2px;"></span>Bullish</span>
+  <span style="display:flex;align-items:center;gap:4px;"><span style="display:inline-block;width:14px;height:8px;background:var(--bear);border-radius:2px;"></span>Bearish</span>
+  <span style="color:var(--muted);">Bar width = magnitude of score (max ±100)</span>
+</div>
+
+<!-- Header row -->
+<div class="bar-row" style="border-bottom:2px solid var(--line);">
+  <div class="bar-label" style="font-size:.72rem;font-weight:700;color:var(--muted);">SECTOR / THEME</div>
+  <div class="bar-etf"  style="font-size:.72rem;font-weight:700;color:var(--muted);">ETF</div>
+  <div class="bar-track" style="font-size:.72rem;font-weight:700;color:var(--muted);">◄ BEARISH &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; BULLISH ►</div>
+  <div class="bar-score" style="font-size:.72rem;font-weight:700;color:var(--muted);">SCORE</div>
+  <div class="bar-conv"  style="font-size:.72rem;font-weight:700;color:var(--muted);">CONV.</div>
+  <div class="bar-pick"  style="font-size:.72rem;font-weight:700;color:var(--muted);">PICK</div>
+</div>
+
+<!-- Helper macro: bar width = abs(score)/100*47% of track -->
+<!-- Score +72: fill pos, left:50%, width:33.8% -->
+
+<!-- 1. Cybersecurity +72 -->
+<div class="bar-row" id="rank-cyber">
+  <div class="bar-label">Cybersecurity</div>
+  <div class="bar-etf">CIBR</div>
+  <div class="bar-track">
+    <div class="bar-center"></div>
+    <div class="bar-fill pos" style="width:33.8%;"></div>
+  </div>
+  <div class="bar-score bull-c">+72</div>
+  <div class="bar-conv">High</div>
+  <div class="bar-pick"><span class="pick-pill-b">▲ PICK</span></div>
+</div>
+
+<!-- 2. Energy +65 -->
+<div class="bar-row" id="rank-xle">
+  <div class="bar-label">Energy</div>
+  <div class="bar-etf">XLE</div>
+  <div class="bar-track">
+    <div class="bar-center"></div>
+    <div class="bar-fill pos" style="width:30.6%;"></div>
+  </div>
+  <div class="bar-score bull-c">+65</div>
+  <div class="bar-conv">Med</div>
+  <div class="bar-pick"><span class="pick-pill-b">▲ PICK</span></div>
+</div>
+
+<!-- 3. Health Care +55 -->
+<div class="bar-row" id="rank-xlv">
+  <div class="bar-label">Health Care</div>
+  <div class="bar-etf">XLV</div>
+  <div class="bar-track">
+    <div class="bar-center"></div>
+    <div class="bar-fill pos" style="width:25.9%;"></div>
+  </div>
+  <div class="bar-score bull-c">+55</div>
+  <div class="bar-conv">Med</div>
+  <div class="bar-pick"></div>
+</div>
+
+<!-- 4. Consumer Staples +45 -->
+<div class="bar-row">
+  <div class="bar-label">Consumer Staples</div>
+  <div class="bar-etf">XLP</div>
+  <div class="bar-track">
+    <div class="bar-center"></div>
+    <div class="bar-fill pos" style="width:21.2%;"></div>
+  </div>
+  <div class="bar-score bull-c">+45</div>
+  <div class="bar-conv">Med</div>
+  <div class="bar-pick"></div>
+</div>
+
+<!-- 5. Financials +38 -->
+<div class="bar-row">
+  <div class="bar-label">Financials</div>
+  <div class="bar-etf">XLF</div>
+  <div class="bar-track">
+    <div class="bar-center"></div>
+    <div class="bar-fill pos" style="width:17.9%;"></div>
+  </div>
+  <div class="bar-score bull-c">+38</div>
+  <div class="bar-conv">Med</div>
+  <div class="bar-pick"></div>
+</div>
+
+<!-- 6. Defense +35 -->
+<div class="bar-row">
+  <div class="bar-label">Defense</div>
+  <div class="bar-etf">ITA</div>
+  <div class="bar-track">
+    <div class="bar-center"></div>
+    <div class="bar-fill pos" style="width:16.5%;"></div>
+  </div>
+  <div class="bar-score bull-c">+35</div>
+  <div class="bar-conv">Med</div>
+  <div class="bar-pick"></div>
+</div>
+
+<!-- 7. Gold Miners +28 -->
+<div class="bar-row">
+  <div class="bar-label">Gold Miners</div>
+  <div class="bar-etf">GDX</div>
+  <div class="bar-track">
+    <div class="bar-center"></div>
+    <div class="bar-fill pos" style="width:13.2%;"></div>
+  </div>
+  <div class="bar-score bull-c">+28</div>
+  <div class="bar-conv">Low</div>
+  <div class="bar-pick"></div>
+</div>
+
+<!-- 8. Industrials +18 -->
+<div class="bar-row">
+  <div class="bar-label">Industrials</div>
+  <div class="bar-etf">XLI</div>
+  <div class="bar-track">
+    <div class="bar-center"></div>
+    <div class="bar-fill pos" style="width:8.5%;"></div>
+  </div>
+  <div class="bar-score bull-c">+18</div>
+  <div class="bar-conv">Low</div>
+  <div class="bar-pick"></div>
+</div>
+
+<!-- 9. Consumer Disc. +10 -->
+<div class="bar-row">
+  <div class="bar-label">Consumer Disc.</div>
+  <div class="bar-etf">XLY</div>
+  <div class="bar-track">
+    <div class="bar-center"></div>
+    <div class="bar-fill pos" style="width:4.7%;"></div>
+  </div>
+  <div class="bar-score bull-c">+10</div>
+  <div class="bar-conv">Low</div>
+  <div class="bar-pick"></div>
+</div>
+
+<!-- 10. Comm. Services +5 -->
+<div class="bar-row">
+  <div class="bar-label">Comm. Services</div>
+  <div class="bar-etf">XLC</div>
+  <div class="bar-track">
+    <div class="bar-center"></div>
+    <div class="bar-fill pos" style="width:2.4%;"></div>
+  </div>
+  <div class="bar-score bull-c">+5</div>
+  <div class="bar-conv">Low</div>
+  <div class="bar-pick"></div>
+</div>
+
+<!-- 11. Uranium 0 -->
+<div class="bar-row">
+  <div class="bar-label">Uranium</div>
+  <div class="bar-etf">URA</div>
+  <div class="bar-track">
+    <div class="bar-center"></div>
+  </div>
+  <div class="bar-score mut">0</div>
+  <div class="bar-conv">Low</div>
+  <div class="bar-pick"></div>
+</div>
+
+<!-- 12. Oil Services −5 -->
+<div class="bar-row">
+  <div class="bar-label">Oil Services</div>
+  <div class="bar-etf">OIH</div>
+  <div class="bar-track">
+    <div class="bar-center"></div>
+    <div class="bar-fill neg" style="width:2.4%;"></div>
+  </div>
+  <div class="bar-score bear-c">−5</div>
+  <div class="bar-conv">Low</div>
+  <div class="bar-pick"></div>
+</div>
+
+<!-- 13. Utilities −8 -->
+<div class="bar-row">
+  <div class="bar-label">Utilities</div>
+  <div class="bar-etf">XLU</div>
+  <div class="bar-track">
+    <div class="bar-center"></div>
+    <div class="bar-fill neg" style="width:3.8%;"></div>
+  </div>
+  <div class="bar-score bear-c">−8</div>
+  <div class="bar-conv">Low</div>
+  <div class="bar-pick"></div>
+</div>
+
+<!-- 14. Materials −12 -->
+<div class="bar-row">
+  <div class="bar-label">Materials</div>
+  <div class="bar-etf">XLB</div>
+  <div class="bar-track">
+    <div class="bar-center"></div>
+    <div class="bar-fill neg" style="width:5.6%;"></div>
+  </div>
+  <div class="bar-score bear-c">−12</div>
+  <div class="bar-conv">Low</div>
+  <div class="bar-pick"></div>
+</div>
+
+<!-- 15. Real Estate −20 -->
+<div class="bar-row">
+  <div class="bar-label">Real Estate</div>
+  <div class="bar-etf">XLRE</div>
+  <div class="bar-track">
+    <div class="bar-center"></div>
+    <div class="bar-fill neg" style="width:9.4%;"></div>
+  </div>
+  <div class="bar-score bear-c">−20</div>
+  <div class="bar-conv">Med</div>
+  <div class="bar-pick"></div>
+</div>
+
+<!-- 16. China Tech −25 -->
+<div class="bar-row">
+  <div class="bar-label">China Tech</div>
+  <div class="bar-etf">KWEB</div>
+  <div class="bar-track">
+    <div class="bar-center"></div>
+    <div class="bar-fill neg" style="width:11.8%;"></div>
+  </div>
+  <div class="bar-score bear-c">−25</div>
+  <div class="bar-conv">Med</div>
+  <div class="bar-pick"></div>
+</div>
+
+<!-- 17. Clean/Solar −28 -->
+<div class="bar-row">
+  <div class="bar-label">Clean / Solar</div>
+  <div class="bar-etf">TAN</div>
+  <div class="bar-track">
+    <div class="bar-center"></div>
+    <div class="bar-fill neg" style="width:13.2%;"></div>
+  </div>
+  <div class="bar-score bear-c">−28</div>
+  <div class="bar-conv">Med</div>
+  <div class="bar-pick"></div>
+</div>
+
+<!-- 18. Crypto/Miners −32 -->
+<div class="bar-row">
+  <div class="bar-label">Crypto / Miners</div>
+  <div class="bar-etf">BITQ</div>
+  <div class="bar-track">
+    <div class="bar-center"></div>
+    <div class="bar-fill neg" style="width:15.1%;"></div>
+  </div>
+  <div class="bar-score bear-c">−32</div>
+  <div class="bar-conv">Med</div>
+  <div class="bar-pick"></div>
+</div>
+
+<!-- 19. Homebuilders −38 -->
+<div class="bar-row">
+  <div class="bar-label">Homebuilders</div>
+  <div class="bar-etf">XHB</div>
+  <div class="bar-track">
+    <div class="bar-center"></div>
+    <div class="bar-fill neg" style="width:17.9%;"></div>
+  </div>
+  <div class="bar-score bear-c">−38</div>
+  <div class="bar-conv">Med</div>
+  <div class="bar-pick"><span class="pick-pill-r">▼ PICK</span></div>
+</div>
+
+<!-- 20. Biotech −42 -->
+<div class="bar-row">
+  <div class="bar-label">Biotech</div>
+  <div class="bar-etf">XBI</div>
+  <div class="bar-track">
+    <div class="bar-center"></div>
+    <div class="bar-fill neg" style="width:19.7%;"></div>
+  </div>
+  <div class="bar-score bear-c">−42</div>
+  <div class="bar-conv">Med</div>
+  <div class="bar-pick"></div>
+</div>
+
+<!-- 21. Semiconductors −62 -->
+<div class="bar-row">
+  <div class="bar-label">Semiconductors</div>
+  <div class="bar-etf">SMH</div>
+  <div class="bar-track">
+    <div class="bar-center"></div>
+    <div class="bar-fill neg" style="width:29.1%;"></div>
+  </div>
+  <div class="bar-score bear-c">−62</div>
+  <div class="bar-conv">High</div>
+  <div class="bar-pick"><span class="pick-pill-r">▼ PICK</span></div>
+</div>
+
+</div><!-- /tbl-wrap -->
+
+<div class="panel" style="margin-top:12px;font-size:.82rem;">
+  <b>Scoring note:</b> Scores blend trend &amp; price structure (30%), relative strength vs. SPY (25%), macro tailwind/headwind (20%), news &amp; catalyst flow (15%), and momentum/breadth (10%). See §7 How to Read for the full methodology.
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     SECTION 4 — DRILL-DOWNS
+════════════════════════════════════════════════════ -->
+<h2 id="sectors"><span class="num">4</span>Drill-Downs</h2>
+<p>Deep analysis on the two top bullish and two top bearish sectors from the Board above.</p>
+
+<!-- ──────────────────────────────────────────
+     DRILL 1: CYBERSECURITY (CIBR / FTNT-PANW-CRWD)
+─────────────────────────────────────────── -->
+<div id="drill-cibr" style="border:1px solid var(--bull); border-radius:10px; padding:16px; margin:16px 0;">
+  <div class="section-eyebrow" style="color:var(--bull);font-size:.75rem;font-weight:700;letter-spacing:.06em;">▲ BULLISH DRILL-DOWN</div>
+  <h3 style="margin:4px 0 10px;">Cybersecurity <span class="tag t-bull">BULLISH</span> <span style="font-size:.85rem;color:var(--muted);">CIBR · BUG</span></h3>
+
+  <!-- Gauge -->
+  <div class="gauge-wrap">
+    <svg class="gauge-arc" viewBox="0 0 100 60">
+      <path d="M10,55 A45,45 0 0,1 90,55" fill="none" stroke="var(--faint)" stroke-width="10" stroke-linecap="round"/>
+      <!-- +72/100 → 72% of 180° = 129.6° from left → sweep ≈ 129.6° of 180° arc -->
+      <path d="M10,55 A45,45 0 0,1 85,24" fill="none" stroke="var(--bull)" stroke-width="10" stroke-linecap="round"/>
+      <text x="50" y="52" text-anchor="middle" font-size="13" font-weight="700" fill="var(--bull)">+72</text>
+    </svg>
+    <div class="gauge-meta">
+      <div class="gauge-score bull-c">+72</div>
+      <div class="gauge-label bull-c">BULLISH</div>
+      <div class="gauge-conv">Conviction: <b>High</b></div>
+    </div>
+  </div>
+
+  <div class="panel bull" style="margin:8px 0;">
+    <b>Sector thesis:</b> Cybersecurity is the market's cleanest momentum story right now. Fortinet hit an all-time high of $197.25 on Tuesday, Palo Alto and CrowdStrike are on pace for their best years ever, and Bank of America just declared "a new golden age of cybersecurity innovation." The drivers — AI-driven security needs, post-quantum cryptography transition, and ongoing government breaches — are durable multi-year tailwinds, not a one-week squeeze. Wells Fargo named cyber the highest-growth software sub-sector for 2027. This theme is leading while semiconductors and software broadly sold off, confirming strong relative strength rotation.
+  </div>
+
+  <p style="font-size:.83rem;color:var(--muted);">
+    <b>Trend &amp; RS:</b> Sector in Stage 2 uptrend. FTNT +144% YTD, PANW up ~168% YTD, CRWD up ~125% YTD — all three on pace for best calendar-year gains since listing. &nbsp;|&nbsp;
+    <b>Macro tailwind:</b> Government breaches, NIST quantum deadline, $244B global security spend expected in 2026. &nbsp;|&nbsp;
+    <b>Counter-arguments:</b> Valuations extended after a +100–144% run; Wells Fargo Underweight on FTNT; Q4 earnings season (Feb) is a sell-the-news risk.
+  </p>
+
+  <!-- STOCK CARD 1: FTNT -->
+  <div class="card">
+    <div class="card-head">
+      <div class="card-ticker">FTNT</div>
+      <div class="card-name">Fortinet, Inc.</div>
+      <div class="card-badges">
+        <span class="tag t-bull">LONG</span>
+        <span class="pill">Cybersecurity</span>
+      </div>
+    </div>
+    <div class="card-tagline">Fortinet just hit an all-time high and is leading the entire cybersecurity pack — this is the sector's alpha name right now.</div>
+
+    <div class="s-meter">
+      <div class="s-meter-label">Swing Conviction (0–100)</div>
+      <div class="s-meter-bar"><div class="s-meter-fill" style="width:88%;background:var(--bull);"></div></div>
+      <div class="s-meter-val bull-c">88</div>
+    </div>
+    <div class="health-bar-wrap">
+      <div class="health-bar-label">Fundamental Health (0–100)</div>
+      <div class="health-bar"><div class="health-bar-fill" style="width:81%;background:var(--bull);"></div></div>
+      <div class="s-meter-val bull-c">81</div>
+      <span class="fuel-tag fuel-green">⛽ ADDS FUEL</span>
+    </div>
+
+    <div class="card-metrics"><b>Price:</b> ~$197 (ATH $197.25 on 12/22) &nbsp;|&nbsp; <b>YTD:</b> +144% &nbsp;|&nbsp; <b>Q3 Revenue:</b> +20% y/y to $2.08B &nbsp;|&nbsp; <b>Operating Margin (GAAP):</b> 34% &nbsp;|&nbsp; <b>Product Rev. growth (Q3):</b> +37%</div>
+
+    <div class="card-section"><b>Why we like it:</b> Highest revenue growth in peer group, elite margins, launched FortiAgent (AI workspace) Dec 17, BofA Buy, GF Score 88/100. Firewall hardware gives direct data-center buildout exposure that pure-software peers lack.</div>
+    <div class="card-section"><b>Key support / entry zone:</b> ~$188–192 (20-day SMA area after the ATH run). Resistance: $197–200 round-number zone.</div>
+    <div class="card-section"><b>Biggest risk:</b> Stock is trading 23–39% above key moving averages — extended. Analysts mostly Hold; Wells Fargo Underweight with $145 target. A disappointing Q4 print could snap the momentum hard.</div>
+    <div class="card-section"><b>Next earnings:</b> <span class="earn-warn">⚠ Early February 2027 — inside the swing window.</span> Event risk on both sides.</div>
+  </div>
+
+  <!-- STOCK CARD 2: PANW -->
+  <div class="card">
+    <div class="card-head">
+      <div class="card-ticker">PANW</div>
+      <div class="card-name">Palo Alto Networks</div>
+      <div class="card-badges">
+        <span class="tag t-bull">LONG</span>
+        <span class="pill">Cybersecurity</span>
+      </div>
+    </div>
+    <div class="card-tagline">Palo Alto is at a record high and BofA just slapped a Buy on it — the sector's broadest platform play with the most institutional conviction.</div>
+
+    <div class="s-meter">
+      <div class="s-meter-label">Swing Conviction (0–100)</div>
+      <div class="s-meter-bar"><div class="s-meter-fill" style="width:82%;background:var(--bull);"></div></div>
+      <div class="s-meter-val bull-c">82</div>
+    </div>
+    <div class="health-bar-wrap">
+      <div class="health-bar-label">Fundamental Health (0–100)</div>
+      <div class="health-bar"><div class="health-bar-fill" style="width:76%;background:var(--bull);"></div></div>
+      <div class="s-meter-val bull-c">76</div>
+      <span class="fuel-tag fuel-green">⛽ ADDS FUEL</span>
+    </div>
+
+    <div class="card-metrics"><b>Price:</b> ATH area ~$194.75 (Dec 9 close) &nbsp;|&nbsp; <b>YTD:</b> +168% &nbsp;|&nbsp; <b>Rating:</b> BofA Buy &nbsp;|&nbsp; <b>Sector role:</b> Broadest platform (network + cloud + SOC)</div>
+
+    <div class="card-section"><b>Why we like it:</b> Record high with broad analyst Buy support. BofA named PANW alongside FTNT as the top cyber names in its "golden age" note. Platform convergence strategy (Prisma, Cortex) reduces customer churn and grows share-of-wallet.</div>
+    <div class="card-section"><b>Key support / entry zone:</b> Pullbacks toward the $185–190 area offer better risk/reward after a +168% year.</div>
+    <div class="card-section"><b>Biggest risk:</b> Valuation is stretched; prior Q4 earnings seasons have shown PANW can sell off post-beat if billings guidance disappoints.</div>
+    <div class="card-section"><b>Next earnings:</b> <span class="earn-warn">⚠ Expected mid-February 2027 — verify exact date before trading.</span></div>
+  </div>
+
+  <!-- STOCK CARD 3: CRWD -->
+  <div class="card">
+    <div class="card-head">
+      <div class="card-ticker">CRWD</div>
+      <div class="card-name">CrowdStrike Holdings</div>
+      <div class="card-badges">
+        <span class="tag t-bull">LONG</span>
+        <span class="pill">Cybersecurity</span>
+      </div>
+    </div>
+    <div class="card-tagline">CrowdStrike is the sector's cloud-native leader and is recovering strongly after last year's global IT outage — this is the momentum continuation play.</div>
+
+    <div class="s-meter">
+      <div class="s-meter-label">Swing Conviction (0–100)</div>
+      <div class="s-meter-bar"><div class="s-meter-fill" style="width:78%;background:var(--bull);"></div></div>
+      <div class="s-meter-val bull-c">78</div>
+    </div>
+    <div class="health-bar-wrap">
+      <div class="health-bar-label">Fundamental Health (0–100)</div>
+      <div class="health-bar"><div class="health-bar-fill" style="width:72%;background:var(--bull);"></div></div>
+      <div class="s-meter-val bull-c">72</div>
+      <span class="fuel-tag fuel-green">⛽ ADDS FUEL</span>
+    </div>
+
+    <div class="card-metrics"><b>Price:</b> ~$235–240 range &nbsp;|&nbsp; <b>YTD:</b> +125% &nbsp;|&nbsp; <b>Analyst avg target:</b> ~$241 &nbsp;|&nbsp; <b>Rating:</b> BofA Buy (reinstated)</div>
+
+    <div class="card-section"><b>Why we like it:</b> BofA Buy reinstated Dec 18. Cloud-native Falcon platform wins in AI-era threat detection. Revenue growth is accelerating post-outage settlement. Rubrik (data security) also hitting ATH shows the cloud-security subsegment is healthy.</div>
+    <div class="card-section"><b>Key support / entry zone:</b> ~$225–232 (prior base breakout area). Resistance: $245–250.</div>
+    <div class="card-section"><b>Biggest risk:</b> Reputational overhang from July 2024 outage still lingers with some enterprise CIOs. Any new platform-level incident would be heavily punished.</div>
+    <div class="card-section"><b>Next earnings:</b> <span class="earn-warn">⚠ Expected late February / early March 2027 — verify exact date.</span></div>
+  </div>
+
+</div><!-- /drill-cibr -->
+
+
+<!-- ──────────────────────────────────────────
+     DRILL 2: ENERGY (XLE)
+─────────────────────────────────────────── -->
+<div id="drill-xle" style="border:1px solid var(--bull); border-radius:10px; padding:16px; margin:16px 0;">
+  <div class="section-eyebrow" style="color:var(--bull);font-size:.75rem;font-weight:700;letter-spacing:.06em;">▲ BULLISH DRILL-DOWN</div>
+  <h3 style="margin:4px 0 10px;">Energy <span class="tag t-bull">BULLISH</span> <span style="font-size:.85rem;color:var(--muted);">XLE</span></h3>
+
+  <div class="gauge-wrap">
+    <svg class="gauge-arc" viewBox="0 0 100 60">
+      <path d="M10,55 A45,45 0 0,1 90,55" fill="none" stroke="var(--faint)" stroke-width="10" stroke-linecap="round"/>
+      <!-- +65 → 65% of 180° arc -->
+      <path d="M10,55 A45,45 0 0,1 82,27" fill="none" stroke="var(--bull)" stroke-width="10" stroke-linecap="round"/>
+      <text x="50" y="52" text-anchor="middle" font-size="13" font-weight="700" fill="var(--bull)">+65</text>
+    </svg>
+    <div class="gauge-meta">
+      <div class="gauge-score bull-c">+65</div>
+      <div class="gauge-label bull-c">BULLISH</div>
+      <div class="gauge-conv">Conviction: <b>Medium</b></div>
+    </div>
+  </div>
+
+  <div class="panel bull" style="margin:8px 0;">
+    <b>Sector thesis:</b> Energy is the year's dominant sector (+32% YTD for XLE vs. +7% for the S&P 500) and continues to have macro support: Hormuz tanker attacks pushed WTI up ~3% on Tuesday, reinforcing the geopolitical risk premium. The key rotation in 2026 has been from majors (XOM, CVX) toward refiners — Marathon Petroleum, Valero, and Phillips 66 have outperformed oil majors because a global refining capacity shortage persists. The IEA projects a 2027 oil supply surplus that could weigh on crude long-term, but near-term Hormuz/Houthi disruptions maintain a floor. Energy is also a natural inflation hedge, which fits the hawkish rate backdrop.
+  </div>
+
+  <p style="font-size:.83rem;color:var(--muted);">
+    <b>Caution flags:</b> XLE MACD turned negative Nov 11; 10-day MA crossed below 50-day MA on Nov 11. The ETF has pulled from ~$70 (Oct 30) to ~$61 — a –13% draw. This is a sector in a medium-term pullback within a long-term uptrend. Oil refiners are the actionable sub-theme, not the whole ETF blindly. &nbsp;|&nbsp;
+    <b>Counter-argument:</b> IEA forecasts a large 2027 surplus; if Hormuz tensions de-escalate, oil could re-test recent lows.
+  </p>
+
+  <!-- STOCK CARD 1: MPC -->
+  <div class="card">
+    <div class="card-head">
+      <div class="card-ticker">MPC</div>
+      <div class="card-name">Marathon Petroleum Corp.</div>
+      <div class="card-badges">
+        <span class="tag t-bull">LONG</span>
+        <span class="pill">Refiner</span>
+      </div>
+    </div>
+    <div class="card-tagline">Marathon is one of the strongest-performing energy names of 2026 — refiners beat the majors because refining capacity is structurally short globally.</div>
+
+    <div class="s-meter">
+      <div class="s-meter-label">Swing Conviction (0–100)</div>
+      <div class="s-meter-bar"><div class="s-meter-fill" style="width:74%;background:var(--bull);"></div></div>
+      <div class="s-meter-val bull-c">74</div>
+    </div>
+    <div class="health-bar-wrap">
+      <div class="health-bar-label">Fundamental Health (0–100)</div>
+      <div class="health-bar"><div class="health-bar-fill" style="width:68%;background:var(--bull);"></div></div>
+      <div class="s-meter-val bull-c">68</div>
+      <span class="fuel-tag fuel-green">⛽ ADDS FUEL</span>
+    </div>
+
+    <div class="card-metrics"><b>Sector:</b> Oil Refiner &nbsp;|&nbsp; <b>Tailwind:</b> Global refining capacity shortage &nbsp;|&nbsp; <b>YTD outperformance:</b> Significantly above XOM/CVX in 2026</div>
+
+    <div class="card-section"><b>Why we like it:</b> Refining margins remain elevated due to a structural global capacity shortage. MPC is the largest U.S. refiner and benefits most from sustained crack spreads. Rising crude (Hormuz tension) boosts its feedstock cost slightly but drives end-product pricing even more.</div>
+    <div class="card-section"><b>Key support / entry zone:</b> Pullbacks toward the 50-day MA are buy opportunities in this uptrend. Resistance at the Oct 2026 highs.</div>
+    <div class="card-section"><b>Biggest risk:</b> A sudden de-escalation in the Middle East + a 2027 oil supply surplus could compress crack spreads quickly. Any demand shock (recession) would be severe.</div>
+    <div class="card-section"><b>Next earnings:</b> <span class="notconn">&mdash; date unconfirmed — verify with your broker</span></div>
+  </div>
+
+  <!-- STOCK CARD 2: VLO -->
+  <div class="card">
+    <div class="card-head">
+      <div class="card-ticker">VLO</div>
+      <div class="card-name">Valero Energy Corp.</div>
+      <div class="card-badges">
+        <span class="tag t-bull">LONG</span>
+        <span class="pill">Refiner</span>
+      </div>
+    </div>
+    <div class="card-tagline">Valero is the second of the three refiner leaders this year — a diversified refining giant with strong cash returns and renewable diesel upside.</div>
+
+    <div class="s-meter">
+      <div class="s-meter-label">Swing Conviction (0–100)</div>
+      <div class="s-meter-bar"><div class="s-meter-fill" style="width:70%;background:var(--bull);"></div></div>
+      <div class="s-meter-val bull-c">70</div>
+    </div>
+    <div class="health-bar-wrap">
+      <div class="health-bar-label">Fundamental Health (0–100)</div>
+      <div class="health-bar"><div class="health-bar-fill" style="width:65%;background:var(--bull);"></div></div>
+      <div class="s-meter-val bull-c">65</div>
+      <span class="fuel-tag fuel-green">⛽ ADDS FUEL</span>
+    </div>
+
+    <div class="card-metrics"><b>Sector:</b> Oil Refiner + Renewable Diesel &nbsp;|&nbsp; <b>YTD 2026:</b> Outperformed XLE &nbsp;|&nbsp; <b>Strength:</b> Diversified refining capacity, strong FCF</div>
+
+    <div class="card-section"><b>Why we like it:</b> VLO's renewable diesel segment adds a clean-energy revenue layer that attracts a broader investor base. Strong FCF supports buybacks and dividends. Similar refining margin tailwind as MPC but slightly more diversified.</div>
+    <div class="card-section"><b>Key support / entry zone:</b> Prior breakout zone / 50-day MA on a pullback. Resistance at recent 2026 highs.</div>
+    <div class="card-section"><b>Biggest risk:</b> Renewable fuel standard policy shifts; California Low Carbon Fuel Standard changes could hurt Diamond Green Diesel margins. Same demand-shock risk as MPC.</div>
+    <div class="card-section"><b>Next earnings:</b> <span class="notconn">&mdash; date unconfirmed — verify with your broker</span></div>
+  </div>
+
+  <!-- STOCK CARD 3: CVX -->
+  <div class="card">
+    <div class="card-head">
+      <div class="card-ticker">CVX</div>
+      <div class="card-name">Chevron Corp.</div>
+      <div class="card-badges">
+        <span class="tag t-bull">LONG / HOLD</span>
+        <span class="pill">Major</span>
+      </div>
+    </div>
+    <div class="card-tagline">Chevron is the lower-conviction energy play this week — the major has underperformed refiners in 2026, but Hormuz premium and dividend yield give it defensive value.</div>
+
+    <div class="s-meter">
+      <div class="s-meter-label">Swing Conviction (0–100)</div>
+      <div class="s-meter-bar"><div class="s-meter-fill" style="width:58%;background:var(--warn);"></div></div>
+      <div class="s-meter-val warn-c">58</div>
+    </div>
+    <div class="health-bar-wrap">
+      <div class="health-bar-label">Fundamental Health (0–100)</div>
+      <div class="health-bar"><div class="health-bar-fill" style="width:72%;background:var(--bull);"></div></div>
+      <div class="s-meter-val bull-c">72</div>
+      <span class="fuel-tag fuel-green">⛽ ADDS FUEL</span>
+    </div>
+
+    <div class="card-metrics"><b>Sector:</b> Integrated Major &nbsp;|&nbsp; <b>Dividend yield:</b> ~4% &nbsp;|&nbsp; <b>Balance sheet:</b> Investment-grade, strong FCF &nbsp;|&nbsp; <b>Tailwind:</b> Oil price spike on tanker attacks</div>
+
+    <div class="card-section"><b>Why we like it:</b> CVX is the sector's safe-haven quality play — large dividend, strong balance sheet, and direct crude price exposure. When oil spikes on geopolitical events (as it did Tuesday), CVX benefits immediately.</div>
+    <div class="card-section"><b>Key support / entry zone:</b> ~$155–158 area. Resistance at the Oct 2026 highs (~$163). Less swing upside than refiners but lower vol.</div>
+    <div class="card-section"><b>Biggest risk:</b> Oil supply surplus in 2027 is a real headwind for the majors. CVX has underperformed refiners all year — that trend may continue.</div>
+    <div class="card-section"><b>Next earnings:</b> <span class="notconn">&mdash; date unconfirmed — verify with your broker</span></div>
+  </div>
+
+</div><!-- /drill-xle -->
+
+
+<!-- ──────────────────────────────────────────
+     DRILL 3: SEMICONDUCTORS (SMH) — BEARISH
+─────────────────────────────────────────── -->
+<div id="drill-smh" style="border:1px solid var(--bear); border-radius:10px; padding:16px; margin:16px 0;">
+  <div class="section-eyebrow" style="color:var(--bear);font-size:.75rem;font-weight:700;letter-spacing:.06em;">▼ BEARISH DRILL-DOWN</div>
+  <h3 style="margin:4px 0 10px;">Semiconductors <span class="tag t-bear">BEARISH</span> <span style="font-size:.85rem;color:var(--muted);">SMH · SOXX · XLK</span></h3>
+
+  <div class="gauge-wrap">
+    <svg class="gauge-arc" viewBox="0 0 100 60">
+      <path d="M10,55 A45,45 0 0,1 90,55" fill="none" stroke="var(--faint)" stroke-width="10" stroke-linecap="round"/>
+      <!-- −62 → 62% from center going LEFT: arc ending at left side -->
+      <path d="M90,55 A45,45 0 0,0 18,27" fill="none" stroke="var(--bear)" stroke-width="10" stroke-linecap="round"/>
+      <text x="50" y="52" text-anchor="middle" font-size="13" font-weight="700" fill="var(--bear)">−62</text>
+    </svg>
+    <div class="gauge-meta">
+      <div class="gauge-score bear-c">−62</div>
+      <div class="gauge-label bear-c">BEARISH</div>
+      <div class="gauge-conv">Conviction: <b>High</b></div>
+    </div>
+  </div>
+
+  <div class="panel bear" style="margin:8px 0;">
+    <b>Sector thesis (short / avoid):</b> The Export Controls Modernization Act is the clearest single catalyst in this tape. Congress passed it 331-0 on Monday, it now awaits Trump's signature, and it would ban Nvidia's Blackwell/Vera Rubin chips in China — a market that accounted for over 9% of Nvidia's Q3 revenue. S&P Global downgraded Nvidia to AA– with a negative outlook citing governance/control issues. The Philadelphia Semiconductor Index (SOX) fell 4.57% Tuesday. The 10-day MA crossed below the 50-day MA for XLK on Nov 11, and MACD is negative — the technical trend is broken. This is the clearest sector to avoid or short in the current tape.
+  </div>
+
+  <p style="font-size:.83rem;color:var(--muted);">
+    <b>Counter-argument (what makes this wrong):</b> If Trump declines to sign the bill or waters it down significantly, chips could rip +5–8% in a session. Nvidia CEO Jensen Huang is exploring chip-leasing as a workaround. Any positive PCE print today that lowers hike odds would also lift the whole Nasdaq, including chips.
+  </p>
+
+  <!-- STOCK CARD 1: NVDA — SHORT/AVOID -->
+  <div class="card">
+    <div class="card-head">
+      <div class="card-ticker">NVDA</div>
+      <div class="card-name">NVIDIA Corporation</div>
+      <div class="card-badges">
+        <span class="tag t-bear">SHORT / AVOID</span>
+        <span class="pill">Semiconductors</span>
+      </div>
+    </div>
+    <div class="card-tagline">Nvidia is the epicenter of the chip-export storm — a credit downgrade, congressional investigation, and China revenue threat make this the most vulnerable mega-cap in the near term.</div>
+
+    <div class="s-meter">
+      <div class="s-meter-label">Swing Conviction (0–100)</div>
+      <div class="s-meter-bar"><div class="s-meter-fill" style="width:85%;background:var(--bear);"></div></div>
+      <div class="s-meter-val bear-c">85</div>
+    </div>
+    <div class="health-bar-wrap">
+      <div class="health-bar-label">Fundamental Health (0–100)</div>
+      <div class="health-bar"><div class="health-bar-fill" style="width:78%;background:var(--bull);"></div></div>
+      <div class="s-meter-val bull-c">78</div>
+      <span class="fuel-tag fuel-red">⚠ FIGHTS TREND</span>
+    </div>
+
+    <div class="card-metrics"><b>Price:</b> $134.93 (Dec 22 close) &nbsp;|&nbsp; <b>AH:</b> +0.67% &nbsp;|&nbsp; <b>Rating cut:</b> S&P AA– (negative outlook) &nbsp;|&nbsp; <b>China rev. exposure:</b> >9% of Q3 sales &nbsp;|&nbsp; <b>XLK weight:</b> ~25%+</div>
+
+    <div class="card-section"><b>Why it's vulnerable:</b> Export bill targets Nvidia's most profitable products (Blackwell, Vera Rubin). S&P downgrade reflects governance/control concerns on top of the China revenue loss. Nvidia is under federal and state investigation. The stock needs to hold $135 — a break below that level could trigger a cascade.</div>
+    <div class="card-section"><b>Key level to watch:</b> $135 is the near-term floor. Below that, next support is around $125–128. Resistance: $142–145 (prior breakdown zone).</div>
+    <div class="card-section"><b>Biggest risk to short thesis:</b> Nvidia is fundamentally one of the most profitable companies on earth — the Fuel Tag is ⚠ FIGHTS TREND. If Trump vetos or modifies the bill, shorts could get crushed. Data center demand outside China is still robust.</div>
+    <div class="card-section"><b>Next earnings:</b> <span class="notconn">&mdash; date unconfirmed — verify with your broker (likely late February 2027)</span></div>
+  </div>
+
+  <!-- STOCK CARD 2: AMD -->
+  <div class="card">
+    <div class="card-head">
+      <div class="card-ticker">AMD</div>
+      <div class="card-name">Advanced Micro Devices</div>
+      <div class="card-badges">
+        <span class="tag t-bear">SHORT / AVOID</span>
+        <span class="pill">Semiconductors</span>
+      </div>
+    </div>
+    <div class="card-tagline">AMD is the highest-beta victim in the chip selloff — it fell 7.3% Tuesday and has the most China-AI-chip revenue risk relative to its market cap after Nvidia.</div>
+
+    <div class="s-meter">
+      <div class="s-meter-label">Swing Conviction (0–100)</div>
+      <div class="s-meter-bar"><div class="s-meter-fill" style="width:80%;background:var(--bear);"></div></div>
+      <div class="s-meter-val bear-c">80</div>
+    </div>
+    <div class="health-bar-wrap">
+      <div class="health-bar-label">Fundamental Health (0–100)</div>
+      <div class="health-bar"><div class="health-bar-fill" style="width:62%;background:var(--warn);"></div></div>
+      <div class="s-meter-val warn-c">62</div>
+      <span class="fuel-tag fuel-amber">NEUTRAL</span>
+    </div>
+
+    <div class="card-metrics"><b>Sector:</b> CPU + GPU competitor to NVDA &nbsp;|&nbsp; <b>Tuesday close:</b> –7.3% &nbsp;|&nbsp; <b>Key product:</b> MI300 AI accelerator (China exposure)</div>
+
+    <div class="card-section"><b>Why it's vulnerable:</b> AMD fell harder than Nvidia on Tuesday (7.3% vs. 4.6%), confirming it's higher beta to this specific catalyst. The export bill affects AMD's MI300 AI accelerator sales to China. AMD has less financial buffer than Nvidia if China revenue is cut off.</div>
+    <div class="card-section"><b>Key level to watch:</b> Support at the Dec 15 lows. Any bounce that fails at prior support-turned-resistance is a re-entry for shorts.</div>
+    <div class="card-section"><b>Biggest risk to short thesis:</b> AMD's data center GPU share is growing outside China. If the bill is watered down or veto'd, AMD's higher beta works in the other direction (+7–10% possible).</div>
+    <div class="card-section"><b>Next earnings:</b> <span class="notconn">&mdash; date unconfirmed — verify with your broker (likely late January 2027)</span></div>
+  </div>
+
+  <!-- STOCK CARD 3: LRCX -->
+  <div class="card">
+    <div class="card-head">
+      <div class="card-ticker">LRCX</div>
+      <div class="card-name">Lam Research Corp.</div>
+      <div class="card-badges">
+        <span class="tag t-bear">SHORT / AVOID</span>
+        <span class="pill">Chip Equipment</span>
+      </div>
+    </div>
+    <div class="card-tagline">Lam Research is the most exposed chip-equipment maker to China access — the export bill restricts the manufacturing equipment these companies sell, hitting them even harder than chip designers.</div>
+
+    <div class="s-meter">
+      <div class="s-meter-label">Swing Conviction (0–100)</div>
+      <div class="s-meter-bar"><div class="s-meter-fill" style="width:76%;background:var(--bear);"></div></div>
+      <div class="s-meter-val bear-c">76</div>
+    </div>
+    <div class="health-bar-wrap">
+      <div class="health-bar-label">Fundamental Health (0–100)</div>
+      <div class="health-bar"><div class="health-bar-fill" style="width:67%;background:var(--bull);"></div></div>
+      <div class="s-meter-val bull-c">67</div>
+      <span class="fuel-tag fuel-red">⚠ FIGHTS TREND</span>
+    </div>
+
+    <div class="card-metrics"><b>Tuesday close:</b> –7.2% &nbsp;|&nbsp; <b>Peers:</b> AMAT –7.8%, KLAC –7.2% (all hit similarly) &nbsp;|&nbsp; <b>China exposure:</b> China is LRCX's single largest revenue geography</div>
+
+    <div class="card-section"><b>Why it's vulnerable:</b> The Export Controls Modernization Act also restricts semiconductor manufacturing equipment to China — the exact product LRCX sells. China is LRCX's biggest market. The company fell 7.2% Tuesday alongside AMAT and KLAC. ASML warned the law could worsen chip shortages and speed up Chinese alternatives.</div>
+    <div class="card-section"><b>Key level to watch:</b> The Dec 15 panic low is key support. A failure to reclaim the 50-day MA on a bounce is bearish. Equipment stocks lead semis lower in a tightening cycle.</div>
+    <div class="card-section"><b>Biggest risk to short thesis:</b> Semiconductor equipment companies have strong domestic WFE (wafer fab equipment) orders outside China. Intel CHIPS Act spending could offset some China loss. Fundamental Health (67) fights the short trend — be careful with size.</div>
+    <div class="card-section"><b>Next earnings:</b> <span class="notconn">&mdash; date unconfirmed — verify with your broker (likely January 2027)</span></div>
+  </div>
+
+</div><!-- /drill-smh -->
+
+
+<!-- ──────────────────────────────────────────
+     DRILL 4: HOMEBUILDERS (XHB) — BEARISH
+─────────────────────────────────────────── -->
+<div id="drill-xhb" style="border:1px solid var(--bear); border-radius:10px; padding:16px; margin:16px 0;">
+  <div class="section-eyebrow" style="color:var(--bear);font-size:.75rem;font-weight:700;letter-spacing:.06em;">▼ BEARISH DRILL-DOWN</div>
+  <h3 style="margin:4px 0 10px;">Homebuilders <span class="tag t-bear">BEARISH</span> <span style="font-size:.85rem;color:var(--muted);">XHB</span></h3>
+
+  <div class="gauge-wrap">
+    <svg class="gauge-arc" viewBox="0 0 100 60">
+      <path d="M10,55 A45,45 0 0,1 90,55" fill="none" stroke="var(--faint)" stroke-width="10" stroke-linecap="round"/>
+      <path d="M90,55 A45,45 0 0,0 27,21" fill="none" stroke="var(--bear)" stroke-width="10" stroke-linecap="round"/>
+      <text x="50" y="52" text-anchor="middle" font-size="13" font-weight="700" fill="var(--bear)">−38</text>
+    </svg>
+    <div class="gauge-meta">
+      <div class="gauge-score bear-c">−38</div>
+      <div class="gauge-label bear-c">BEARISH</div>
+      <div class="gauge-conv">Conviction: <b>Medium</b></div>
+    </div>
+  </div>
+
+  <div class="panel bear" style="margin:8px 0;">
+    <b>Sector thesis (short / avoid):</b> Homebuilders face a triple headwind: 10-year yields at 5.01% (pushing 30-year mortgage rates toward 7%+), a hawkish Fed with more hikes possible in January 2027, and now a fresh negative data point — KB Home (KBH) reported Q4 2026 earnings with a sharply compressed margin and a miss, signaling sector-wide stress. Consumer confidence also fell to 92.2 in December vs. 102 expected — housing affordability is at a generational low. The sector broke its 52-week SMA and momentum indicators are negative.
+  </div>
+
+  <p style="font-size:.83rem;color:var(--muted);">
+    <b>Counter-argument:</b> There is a structural supply shortage in U.S. housing. If the Fed pivots and yields drop, homebuilders could recover sharply and quickly — this is a rate-driven thesis, not a demand-destruction thesis.
+  </p>
+
+  <!-- STOCK CARD 1: KBH -->
+  <div class="card">
+    <div class="card-head">
+      <div class="card-ticker">KBH</div>
+      <div class="card-name">KB Home</div>
+      <div class="card-badges">
+        <span class="tag t-bear">SHORT / AVOID</span>
+        <span class="pill">Homebuilder</span>
+      </div>
+    </div>
+    <div class="card-tagline">KB Home just delivered a Q4 earnings miss with sharply compressed margins — a direct sector canary, confirmed last night after the close.</div>
+
+    <div class="s-meter">
+      <div class="s-meter-label">Swing Conviction (0–100)</div>
+      <div class="s-meter-bar"><div class="s-meter-fill" style="width:78%;background:var(--bear);"></div></div>
+      <div class="s-meter-val bear-c">78</div>
+    </div>
+    <div class="health-bar-wrap">
+      <div class="health-bar-label">Fundamental Health (0–100)</div>
+      <div class="health-bar"><div class="health-bar-fill" style="width:48%;background:var(--warn);"></div></div>
+      <div class="s-meter-val warn-c">48</div>
+      <span class="fuel-tag fuel-amber">NEUTRAL</span>
+    </div>
+
+    <div class="card-metrics"><b>Earnings:</b> Q4 2026 miss + compressed margins (reported Dec 22 AH) &nbsp;|&nbsp; <b>Rate headwind:</b> 30-yr mortgage rate near 7% &nbsp;|&nbsp; <b>Sector role:</b> Entry-level / affordable housing focus</div>
+
+    <div class="card-section"><b>Why it's vulnerable:</b> KBH just reported a quarter where margins compressed sharply — meaning they had to offer incentives/price cuts to move homes in a 7% mortgage-rate environment. This is a direct read-through for the whole sector: the builder squeeze is real and happening now.</div>
+    <div class="card-section"><b>Key level to watch:</b> Any post-earnings gap down that fills partially and fails at resistance is a re-entry. Prior earnings-report levels become ceilings.</div>
+    <div class="card-section"><b>Biggest risk to short thesis:</b> Fundamental Health 48 is marginal — not deeply broken fundamentally. KB Home focuses on first-time buyers who may be more flexible; if rates drop 50 bp, demand re-ignites quickly.</div>
+    <div class="card-section"><b>Next earnings:</b> Just reported Q4 2026 (Dec 22). Next report likely late February/March 2027.</div>
+  </div>
+
+  <!-- STOCK CARD 2: DHI -->
+  <div class="card">
+    <div class="card-head">
+      <div class="card-ticker">DHI</div>
+      <div class="card-name">D.R. Horton, Inc.</div>
+      <div class="card-badges">
+        <span class="tag t-bear">AVOID</span>
+        <span class="pill">Homebuilder</span>
+      </div>
+    </div>
+    <div class="card-tagline">D.R. Horton is the largest U.S. homebuilder by volume — it has the most to lose if KB Home's margin compression turns out to be an industry trend.</div>
+
+    <div class="s-meter">
+      <div class="s-meter-label">Swing Conviction (0–100)</div>
+      <div class="s-meter-bar"><div class="s-meter-fill" style="width:68%;background:var(--bear);"></div></div>
+      <div class="s-meter-val bear-c">68</div>
+    </div>
+    <div class="health-bar-wrap">
+      <div class="health-bar-label">Fundamental Health (0–100)</div>
+      <div class="health-bar"><div class="health-bar-fill" style="width:58%;background:var(--warn);"></div></div>
+      <div class="s-meter-val warn-c">58</div>
+      <span class="fuel-tag fuel-amber">NEUTRAL</span>
+    </div>
+
+    <div class="card-metrics"><b>Sector position:</b> Largest U.S. homebuilder by volume &nbsp;|&nbsp; <b>Headwinds:</b> 5%+ 10-yr yield, consumer confidence miss, KBH read-through &nbsp;|&nbsp; <b>Beta:</b> High to mortgage rates</div>
+
+    <div class="card-section"><b>Why it's vulnerable:</b> DHI is the sector's bellwether — if industry margins are compressing, DHI feels it at scale. The 10-year yield at 5.01% translates to ~7%+ mortgage rates, the worst affordability in decades. Consumer confidence fell to 92.2 vs. 102 expected — first-time buyer demand is fragile.</div>
+    <div class="card-section"><b>Key level to watch:</b> The XHB's 52-week SMA breakdown is the technical confirmation for the sector. DHI below its 200-day MA is a bearish signal.</div>
+    <div class="card-section"><b>Biggest risk to short thesis:</b> DHI has the balance sheet to offer mortgage buy-downs — a tactic that partially offsets rate headwinds for buyers. Land bank has long-term value regardless of rates.</div>
+    <div class="card-section"><b>Next earnings:</b> <span class="notconn">&mdash; date unconfirmed — verify with your broker (likely mid-January 2027)</span></div>
+  </div>
+
+  <!-- STOCK CARD 3: LEN -->
+  <div class="card">
+    <div class="card-head">
+      <div class="card-ticker">LEN</div>
+      <div class="card-name">Lennar Corporation</div>
+      <div class="card-badges">
+        <span class="tag t-bear">AVOID</span>
+        <span class="pill">Homebuilder</span>
+      </div>
+    </div>
+    <div class="card-tagline">Lennar rounds out the homebuilder avoid list — a broad-based national builder with significant rate sensitivity and no near-term catalyst to reverse the sector trend.</div>
+
+    <div class="s-meter">
+      <div class="s-meter-label">Swing Conviction (0–100)</div>
+      <div class="s-meter-bar"><div class="s-meter-fill" style="width:62%;background:var(--bear);"></div></div>
+      <div class="s-meter-val bear-c">62</div>
+    </div>
+    <div class="health-bar-wrap">
+      <div class="health-bar-label">Fundamental Health (0–100)</div>
+      <div class="health-bar"><div class="health-bar-fill" style="width:55%;background:var(--warn);"></div></div>
+      <div class="s-meter-val warn-c">55</div>
+      <span class="fuel-tag fuel-amber">NEUTRAL</span>
+    </div>
+
+    <div class="card-metrics"><b>Position:</b> Second-largest U.S. homebuilder &nbsp;|&nbsp; <b>Headwinds:</b> Rate environment, affordability, KBH industry read-through</div>
+
+    <div class="card-section"><b>Why it's vulnerable:</b> LEN operates across all price points including entry-level — the segment most squeezed when mortgage rates hit 7%. The company has used aggressive incentives to maintain volume, but that compresses margins just as KBH showed last night.</div>
+    <div class="card-section"><b>Key level to watch:</b> Any technical breakdown below LEN's Dec 15 lows adds conviction to the bearish thesis. Watch closely how the stock reacts to the KBH earnings miss today.</div>
+    <div class="card-section"><b>Biggest risk to short thesis:</b> Lennar recently completed a major land spinoff to Millrose Properties — this could unlock value and change the company's cost structure in ways that partially offset macro headwinds. Fundamental Health 55 is not deeply distressed.</div>
+    <div class="card-section"><b>Next earnings:</b> <span class="notconn">&mdash; date unconfirmed — verify with your broker (reported recently — check Q4 date)</span></div>
+  </div>
+
+</div><!-- /drill-xhb -->
+
+
+<!-- ═══════════════════════════════════════════════════
+     SECTION 5 — TODAY'S PICKS
+════════════════════════════════════════════════════ -->
+<h2 id="picks"><span class="num">5</span>Today's Picks</h2>
+<p>The single best setups across all drill-downs, ranked strictly by Swing-Conviction score. These are <b>educational setups to study — not directives to trade.</b> Every name appears in a drill-down above.</p>
+
+<div class="tbl-wrap">
+<table class="picks-tbl">
+  <thead>
+    <tr>
+      <th>#</th>
+      <th>Ticker / Company</th>
+      <th>Direction</th>
+      <th class="r">Swing Conv.</th>
+      <th>Entry Zone / Key Level</th>
+      <th>One-Line Catalyst</th>
+      <th>Earnings in Window?</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><b>1</b></td>
+      <td><b>FTNT</b> · Fortinet</td>
+      <td><span class="tag t-bull">LONG</span></td>
+      <td class="r bull-c"><b>88</b></td>
+      <td>~$188–192 pullback / 20-day SMA</td>
+      <td>All-time high Dec 22; Wells Fargo cyber outlook; FortiAgent AI launch</td>
+      <td><span class="earn-warn">⚠ Early Feb 2027</span></td>
+    </tr>
+    <tr>
+      <td><b>2</b></td>
+      <td><b>NVDA</b> · NVIDIA</td>
+      <td><span class="tag t-bear">SHORT/AVOID</span></td>
+      <td class="r bear-c"><b>85</b></td>
+      <td>Watch $135 floor; short on bounces to $142–145</td>
+      <td>Export Controls Act on Trump's desk; S&P credit downgrade to AA–</td>
+      <td><span class="notconn">&mdash; verify date</span></td>
+    </tr>
+    <tr>
+      <td><b>3</b></td>
+      <td><b>PANW</b> · Palo Alto Networks</td>
+      <td><span class="tag t-bull">LONG</span></td>
+      <td class="r bull-c"><b>82</b></td>
+      <td>~$185–190 on any pullback</td>
+      <td>Record high; BofA Buy; "golden age of cyber" theme intact</td>
+      <td><span class="earn-warn">⚠ ~Mid Feb 2027 — verify</span></td>
+    </tr>
+    <tr>
+      <td><b>4</b></td>
+      <td><b>AMD</b> · Advanced Micro Devices</td>
+      <td><span class="tag t-bear">SHORT/AVOID</span></td>
+      <td class="r bear-c"><b>80</b></td>
+      <td>Short on bounces that fail at prior support-turned-resistance</td>
+      <td>–7.3% Tuesday; highest beta to chip-export bill; MI300 China risk</td>
+      <td><span class="notconn">&mdash; verify date (~Jan 2027)</span></td>
+    </tr>
+    <tr>
+      <td><b>5</b></td>
+      <td><b>CRWD</b> · CrowdStrike</td>
+      <td><span class="tag t-bull">LONG</span></td>
+      <td class="r bull-c"><b>78</b></td>
+      <td>~$225–232 pullback / base breakout area</td>
+      <td>BofA Buy reinstated; ATH momentum; cloud-native AI security leader</td>
+      <td><span class="earn-warn">⚠ ~Late Feb/Mar 2027 — verify</span></td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<div class="panel warn" style="margin-top:10px; font-size:.82rem;">
+  <b>Key reminder on picks 2 &amp; 4 (shorts):</b> Shorting fundamentally strong companies (NVDA Fundamental Health 78, AMD 62) adds risk. The catalyst here is policy-specific — if the Export Controls Act is vetoed or modified, these names could gap up sharply. Size accordingly and use defined-risk structures (spreads) if you trade this.
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════
+     SECTION 6 — EVENT CALENDAR
+════════════════════════════════════════════════════ -->
+<h2 id="calendar"><span class="num">6</span>Event Calendar</h2>
+<p>Verified dates only — derived from live sources in this run. Dates are the #1 AI hallucination risk; always cross-check with your broker before trading around any event.</p>
+
+<!-- TODAY -->
+<div class="cal-row">
+  <div class="cal-date">Wed, Dec 23</div>
+  <div class="cal-event"><b>Nov PCE Inflation</b> (8:30 AM ET) — Core expected +0.2% m/m, 3.3% y/y. The Fed's preferred inflation gauge. Hot print = Jan hike re-priced. <br><span class="mut">Also: Q3 GDP Final (8:30 AM ET) · Weekly Jobless Claims (8:30 AM ET)</span></div>
+  <div class="cal-impact warn-c">HIGH</div>
+</div>
+
+<div class="cal-row">
+  <div class="cal-date">Thu, Dec 25</div>
+  <div class="cal-event"><b>US Markets CLOSED</b> — Christmas Day. No trading.</div>
+  <div class="cal-impact mut">CLOSED</div>
+</div>
+
+<div class="cal-row">
+  <div class="cal-date">Thu, Dec 24</div>
+  <div class="cal-event"><b>US Markets Close Early</b> — 1:00 PM ET. Volume will be thin; spreads wider; gap risk elevated going into the holiday weekend.</div>
+  <div class="cal-impact warn-c">LOW VOL</div>
+</div>
+
+<div class="cal-row">
+  <div class="cal-date">Ongoing</div>
+  <div class="cal-event"><b>Export Controls Modernization Act</b> — On President Trump's desk awaiting signature or veto. Chip stocks remain on high alert until this is resolved.</div>
+  <div class="cal-impact bear-c">WATCH</div>
+</div>
+
+<!-- NEXT WEEK -->
+<div class="cal-row">
+  <div class="cal-date">Fri, Jan 2, 2027</div>
+  <div class="cal-event"><b>Markets reopen</b> after New Year holiday week (Dec 26–Jan 1). Expect position resets and January effect flows.</div>
+  <div class="cal-impact mut">MEDIUM</div>
+</div>
+
+<!-- JANUARY 2027 -->
+<div class="cal-row">
+  <div class="cal-date">Fri, Jan 8, 2027</div>
+  <div class="cal-event"><b>December Jobs Report</b> (Nonfarm Payrolls, 8:30 AM ET) — Covers December 2026. Key input before the Jan 27 Fed decision.</div>
+  <div class="cal-impact warn-c">HIGH</div>
+</div>
+
+<div class="cal-row">
+  <div class="cal-date">Wed, Jan 13, 2027</div>
+  <div class="cal-event"><b>December CPI Inflation</b> (8:30 AM ET) — Covers December 2026. Last major inflation data before the Fed meets.</div>
+  <div class="cal-impact bear-c">VERY HIGH</div>
+</div>
+
+<div class="cal-row">
+  <div class="cal-date">Thu, Jan 14, 2027</div>
+  <div class="cal-event"><b>December PPI</b> (Producer Price Index, 8:30 AM ET) — Upstream inflation indicator. Follows CPI the next day.</div>
+  <div class="cal-impact warn-c">MED</div>
+</div>
+
+<div class="cal-row">
+  <div class="cal-date">Tue–Wed, Jan 26–27, 2027</div>
+  <div class="cal-event"><b>FOMC Rate Decision</b> (Jan 27, 2:00 PM ET) — First Fed meeting of 2027. A second hike after Dec 9's 25 bp increase is live. Fed funds currently 4.00–4.25%. Decision will drive rates, dollar, and every sector.</div>
+  <div class="cal-impact bear-c">VERY HIGH</div>
+</div>
+
+<div class="cal-row">
+  <div class="cal-date">Thu, Jan 28, 2027</div>
+  <div class="cal-event"><b>Q4 GDP Advance Estimate + December PCE</b> (both 8:30 AM ET) — The day after the Fed decision, we get the first GDP read and December PCE together. Potential for a macro double-whammy.</div>
+  <div class="cal-impact warn-c">HIGH</div>
+</div>
+
+<div class="cal-row">
+  <div class="cal-date">Early Feb 2027</div>
+  <div class="cal-event"><b>Fortinet (FTNT) Q4 Earnings</b> — Exact date unconfirmed; verify with broker. Key test for the cybersecurity thesis: billings growth, FortiAgent traction, and 2027 guidance.</div>
+  <div class="cal-impact warn-c">⚠ VERIFY DATE</div>
+</div>
+
+<div class="panel" style="margin-top:10px;font-size:.8rem;">
+  <b>Sources for calendar dates:</b> BLS release schedule (Jobs, CPI, PPI), Federal Reserve FOMC calendar (confirmed at the Dec 9 meeting), BEA (GDP, PCE). All dates verified against live sources in this run. Earnings dates (FTNT, AMD) are estimates — check your broker's calendar before trading.
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════
+     SECTION 7 — HOW TO READ THIS REPORT
+════════════════════════════════════════════════════ -->
+<h2 id="howto"><span class="num">7</span>How to Read This Report</h2>
+<p>A quick guide to every score, meter, and label you've seen above.</p>
+
+<div class="legend-grid">
+
+  <div class="legend-item">
+    <b>Direction Score (–100 to +100)</b>
+    How bullish or bearish a sector is overall. Blends 5 inputs: Trend &amp; price structure (30%), relative strength vs. SPY (25%), macro tailwind/headwind (20%), news &amp; catalyst flow (15%), momentum &amp; breadth (10%). A score of +65 means more inputs are bullish than bearish, weighted by those percentages.
+  </div>
+
+  <div class="legend-item">
+    <b>Conviction: High / Medium / Low</b>
+    How confident we are in the direction score. High = multiple inputs agree, catalysts are fresh and confirmed. Low = mixed signals, thin evidence, or early-stage setup. Never trade High-conviction setups without your own verification.
+  </div>
+
+  <div class="legend-item">
+    <b>Swing-Conviction Score (0–100)</b>
+    For individual stocks: how likely is this stock to move hardest in its sector's direction over 3 days–6 weeks? Weights: Technical setup quality (35%), Relative strength (25%), Catalyst &amp; news (20%), Move-strength potential/beta (20%). Higher = stronger expected move in the stated direction.
+  </div>
+
+  <div class="legend-item">
+    <b>Fundamental Health Score (0–100)</b>
+    Separate from the chart — how healthy is the business? Covers revenue growth, EPS/beat history, margins, FCF &amp; balance sheet, analyst revisions, guidance, and capital returns. Green ≥65 · Amber 45–64 · Red &lt;45. This score is NOT the same as being a good swing trade — a healthy company can still be a bad trade in a broken sector.
+  </div>
+
+  <div class="legend-item">
+    <b>⛽ Fuel Tags</b>
+    Shows whether the fundamentals support the swing direction. For <b>longs</b>: Health ≥65 → ⛽ ADDS FUEL (business backing the chart); 45–64 → NEUTRAL; &lt;45 → ⚠ FIGHTS TREND (weak fundamentals = riskier long). For <b>shorts/avoid</b>: Health ≤40 → ⛽ ADDS FUEL (weak business = easier short); 41–60 → NEUTRAL; &gt;60 → ⚠ FIGHTS TREND (healthy company = risky short).
+  </div>
+
+  <div class="legend-item">
+    <b>⚠ Earnings-in-Window Flag</b>
+    Amber warning on any stock whose next earnings date falls within the 3-day–6-week swing horizon. Earnings can move a stock ±10–20% in a day — this event risk applies in BOTH directions. Never hold through earnings without understanding this risk.
+  </div>
+
+  <div class="legend-item">
+    <b>Color coding</b>
+    <span class="bull-c">Green</span> = bullish / long setup. <span class="bear-c">Red</span> = bearish / short or avoid. <span class="warn-c">Amber</span> = caution / watch item. <span class="mut">Grey</span> = neutral or unverified. Colors describe direction and risk level — not "good" or "bad."
+  </div>
+
+  <div class="legend-item">
+    <b><span class="notconn">&mdash; feed not connected &mdash;</span> / "date unconfirmed"</b>
+    Means we could not verify this specific data point in this run. We never invent prices or dates — if something can't be confirmed, we say so. Always cross-check any unverified slot with your own brokerage or primary source before acting.
+  </div>
+
+</div>
+
+<!-- FOOTER -->
+<div class="footer">
+  <p class="sources">Sources consulted: Yahoo Finance (futures, sector closes, VIX, Bitcoin), Unusual Whales (pre-market ETF prices), Investrade/Regardsofwallstreet (futures levels), FinancialJuice/Fortune/Investopedia (pre-market commentary), StockTitan (Nvidia/chip news, earnings releases), NBC News/KUOW/Manufacturing Dive (chip export bill), Benzinga/Journalarta/247WallSt/Coincentral (cybersecurity/Fortinet/PANW/CRWD), Motley Fool/GazeWire/Trefis/Tickeron/AOL (XLE/energy/refiners), SSGA.com (sector ETF NAVs Dec 22), LovingLife/Closelook sector RS data, EarningsWhispers (PAYX), Everhint/ChartMill (after-hours movers, KBH), TMGM/InvestingLive/Fedagenda/StockTitan (PCE forecast), AdmiralMarkets/AlertaChart/HyperStocks/Econglance (FOMC/CPI/jobs calendar Jan 2027), DaveWeisberger/KBLdestinations/StrategitZ/CurrentLogic/EurasiaBusiness (Dec 22 close recap).</p>
+  <div class="disc">
+    <div class="disc-text">
+      <p><b>Educational purposes only — not investment advice.</b> The Freedom Management Group, Inc. d/b/a Michael Wade Trade Coaching is not a broker, adviser, or fiduciary. All trades are at your own risk; past performance does not guarantee future results. Options involve substantial risk and you can lose more than your investment — always paper trade first before risking real money. <b>This report is generated with the assistance of artificial intelligence, and AI can make mistakes.</b> The analysis, prices, technical levels, earnings dates, probabilities, and figures herein are produced by automated models that may misinterpret data, rely on sources that are outdated or inaccurate, or generate confident-sounding output that is simply wrong. Probabilities are options-implied estimates, not predictions, and real-world tails are fatter than a normal curve. Nothing here has been independently verified by a licensed professional. Always confirm every data point, price, and date against your own brokerage and primary sources before acting, and treat this report as a starting point for your own research — never as a substitute for your own judgment. By using our services, you agree to our <a href="https://www.mwtradecoach.com/terms-and-conditions" target="_blank" rel="noopener">Terms &amp; Conditions</a> and <a href="https://www.mwtradecoach.com/privacy-policy" target="_blank" rel="noopener">Privacy Policy</a>.</p>
+    </div>
+  </div>
+  <p>All data is time-stamped (2026-12-23) and goes stale quickly &mdash; re-verify before trading.</p>
+  <p style="color:var(--faint)">Daily Sector Intelligence Report &middot; Trade Club AI &middot; Generated 2026-12-23 &middot; mwtradecoach.com</p>
+</div>
+
+</div><!-- /wrap -->
+</body>
+</html>

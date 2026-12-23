@@ -432,8 +432,7 @@ def big_picture(facts: dict) -> tuple[str, str]:
                   f"The brief is published at {facts.get('built_at', 'the open')}: calendar events with "
                   "status 'released' have already happened — give their actual if one is listed, and never "
                   "call them pending, awaiting or upcoming. "
-                  "Name each event the way the facts name it: Core PCE and PCE are different events, and so are "
-                  "MoM and YoY; give each its own actual and consensus. "
+                  "Keep each number with its own event: Core PCE is not PCE, and MoM is not YoY. "
                   "Plain text, 3-4 sentences, under 90 words.")
         messages = [{"role": "user", "content": "Facts from today's published reports (JSON):\n" + facts_text}]
         have = {n.replace(",", "") for n in _NUM.findall(facts_text)}

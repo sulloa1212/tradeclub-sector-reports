@@ -336,12 +336,6 @@ def compute(feed: dict, ctx: dict, judgment: dict | None = None,
     return out
 
 
-def nan_count(html: str) -> int:
-    """How many "nan"s a reader would see (scripts and styles excluded)."""
-    text = re.sub(r"<(script|style)\b.*?</\1>|<[^>]+>", " ", html, flags=re.S)
-    return len(re.findall(r"\bnan\b", text))
-
-
 def fmt_etf(v):
     """ETF prices are quoted to the cent."""
     return f"{v:,.2f}"

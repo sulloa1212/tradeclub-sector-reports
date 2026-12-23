@@ -22,6 +22,7 @@ import urllib.request
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+import page_check
 from . import config, main as mwtc_main
 from .report import generator, gauges
 
@@ -494,7 +495,7 @@ def run(mode: str, dry_run: bool = False, stub: bool = False, preview: bool = Fa
     if stub:
         html = STUB_HTML
     else:
-        html = generator.generate(data, data["report_date"], mode=mode)
+        html = page_check.require_numbers(generator.generate(data, data["report_date"], mode=mode))
 
     if preview:
         OUT.mkdir(parents=True, exist_ok=True)

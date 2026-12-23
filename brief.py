@@ -25,6 +25,8 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+import page_check
+
 ROOT = Path(__file__).resolve().parent
 SITE = ROOT / "site"
 SLUG = "morning-brief"
@@ -592,7 +594,7 @@ def main(argv=None) -> int:
     facts = gather(t.date().isoformat(), t)
     para, src = big_picture(facts)
     print(f"Big Picture written by {src}")
-    html = render(facts, para, t)
+    html = page_check.require_numbers(render(facts, para, t))
     out = publish(html, sidecar_entry(facts, t), preview=a.preview)
     print(f"Morning Brief → {out}")
     return 0

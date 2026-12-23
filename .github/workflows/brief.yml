@@ -119,3 +119,12 @@ jobs:
             sleep $((i % 5 + 1))
           done
           echo "ERROR: could not push after retries"; exit 1
+
+      # Tell the owner right away; the previous edition is still live.
+      - name: Alert on Telegram when the run failed
+        if: failure() && inputs.preview != true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ vars.TELEGRAM_CHAT_ID }}
+          REPORT: Morning Brief
+        run: bash .github/failure_alert.sh "$REPORT"
